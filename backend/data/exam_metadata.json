@@ -1,0 +1,494 @@
+{
+  "metadata_version": "2027.1",
+  "academic_year": 2027,
+  "reference_exam_year": 2026,
+  "source_note": "Cập nhật chính thức theo Phổ điểm thi tốt nghiệp THPT 2026 của Bộ GD&ĐT (công bố tháng 7/2026), Phổ điểm ĐGNL HSA/V-ACT và ĐGTD TSA 2026, cùng Quy chế tuyển sinh theo Thông tư 06/2026/TT-BGDĐT (hiệu lực 15/02/2026) phục vụ dự báo tuyển sinh năm 2027.",
+  "sources": [
+    "Bộ GD&ĐT — Phổ điểm kỳ thi tốt nghiệp THPT năm 2026 (tháng 7/2026; VnExpress, Tiền Phong, VietNamNet, Lao Động, Cổng TTĐT Chính phủ)",
+    "Thông tư 06/2026/TT-BGDĐT ban hành Quy chế tuyển sinh đại học (hiệu lực 15/02/2026; moet.gov.vn, chinhphu.vn)",
+    "ĐHQG Hà Nội (HSA 2026: TB 79,39/150, thủ khoa 133), ĐHQG TP.HCM (V-ACT 2026: TB ~681/1200, thủ khoa 1139), ĐH Bách khoa Hà Nội (TSA 2026: TB 54,96/100, thủ khoa 98,98)"
+  ],
+  "exam_blocks": {
+    "A00": {
+      "code": "A00",
+      "name": "Khối A00 (Toán - Vật lý - Hóa học)",
+      "subjects": ["Toán", "Vật lý", "Hóa học"],
+      "group_focus": "CNTT & AI, Kỹ thuật & Bán dẫn, Kinh tế lượng, Khoa học tự nhiên",
+      "provenance": "official_2026",
+      "candidate_count": 175200,
+      "mean": 19.41,
+      "std": 3.95,
+      "median": 19.75,
+      "top_30_count": 1,
+      "highlight_2026": "Đỉnh phổ 22–23; trung bình cao nhất trong 5 khối truyền thống; 1 thủ khoa 30/30 toàn quốc.",
+      "percentile_anchors": [
+        {"score": 14.0, "percentile": 9.5},
+        {"score": 15.0, "percentile": 14.2},
+        {"score": 16.0, "percentile": 20.1},
+        {"score": 17.0, "percentile": 27.3},
+        {"score": 18.0, "percentile": 35.6},
+        {"score": 19.0, "percentile": 44.7},
+        {"score": 20.0, "percentile": 54.2},
+        {"score": 21.0, "percentile": 63.6},
+        {"score": 22.0, "percentile": 72.4},
+        {"score": 23.0, "percentile": 80.2},
+        {"score": 24.0, "percentile": 86.7},
+        {"score": 25.0, "percentile": 91.8},
+        {"score": 26.0, "percentile": 95.5},
+        {"score": 27.0, "percentile": 97.9},
+        {"score": 28.0, "percentile": 99.3},
+        {"score": 29.0, "percentile": 99.88},
+        {"score": 30.0, "percentile": 100.0}
+      ]
+    },
+    "A01": {
+      "code": "A01",
+      "name": "Khối A01 (Toán - Vật lý - Tiếng Anh)",
+      "subjects": ["Toán", "Vật lý", "Tiếng Anh"],
+      "group_focus": "CNTT & AI, Kỹ thuật, Tài chính - Ngân hàng, Kinh tế quốc tế, Logistics",
+      "provenance": "official_2026",
+      "candidate_count": 148500,
+      "mean": 18.41,
+      "std": 3.88,
+      "median": 18.65,
+      "top_30_count": 0,
+      "highlight_2026": "Phân hóa mạnh ở Vật lý (>=8 chỉ 7,86%) và Tiếng Anh; không có điểm 30/30.",
+      "percentile_anchors": [
+        {"score": 14.0, "percentile": 13.2},
+        {"score": 15.0, "percentile": 19.4},
+        {"score": 16.0, "percentile": 26.8},
+        {"score": 17.0, "percentile": 35.4},
+        {"score": 18.0, "percentile": 44.8},
+        {"score": 19.0, "percentile": 54.5},
+        {"score": 20.0, "percentile": 64.0},
+        {"score": 21.0, "percentile": 72.8},
+        {"score": 22.0, "percentile": 80.5},
+        {"score": 23.0, "percentile": 86.8},
+        {"score": 24.0, "percentile": 91.6},
+        {"score": 25.0, "percentile": 95.1},
+        {"score": 26.0, "percentile": 97.5},
+        {"score": 27.0, "percentile": 98.9},
+        {"score": 28.0, "percentile": 99.65},
+        {"score": 29.0, "percentile": 99.95},
+        {"score": 30.0, "percentile": 100.0}
+      ]
+    },
+    "B00": {
+      "code": "B00",
+      "name": "Khối B00 (Toán - Hóa học - Sinh học)",
+      "subjects": ["Toán", "Hóa học", "Sinh học"],
+      "group_focus": "Y - Dược, Công nghệ sinh học, Kỹ thuật y sinh, Nông lâm nghiệp",
+      "provenance": "official_2026",
+      "candidate_count": 47200,
+      "mean": 16.69,
+      "std": 4.25,
+      "median": 16.5,
+      "top_30_count": 4,
+      "highlight_2026": "Ít thí sinh nhất nhưng cực kỳ tập trung ở đỉnh cao: 1.805 em >=27,0; 875 em >=28,0; 4 thủ khoa 30/30.",
+      "percentile_anchors": [
+        {"score": 14.0, "percentile": 26.8},
+        {"score": 15.0, "percentile": 35.4},
+        {"score": 16.0, "percentile": 44.6},
+        {"score": 17.0, "percentile": 53.8},
+        {"score": 18.0, "percentile": 62.6},
+        {"score": 19.0, "percentile": 70.5},
+        {"score": 20.0, "percentile": 77.3},
+        {"score": 21.0, "percentile": 82.9},
+        {"score": 22.0, "percentile": 87.3},
+        {"score": 23.0, "percentile": 90.6},
+        {"score": 24.0, "percentile": 93.0},
+        {"score": 25.0, "percentile": 94.7},
+        {"score": 26.0, "percentile": 95.6},
+        {"score": 27.0, "percentile": 96.18},
+        {"score": 28.0, "percentile": 98.15},
+        {"score": 29.0, "percentile": 99.65},
+        {"score": 30.0, "percentile": 100.0}
+      ]
+    },
+    "C00": {
+      "code": "C00",
+      "name": "Khối C00 (Ngữ văn - Lịch sử - Địa lý)",
+      "subjects": ["Ngữ văn", "Lịch sử", "Địa lý"],
+      "group_focus": "Luật & Hành chính, Sư phạm & Xã hội, Báo chí - Truyền thông, Du lịch",
+      "provenance": "official_2026",
+      "candidate_count": 277100,
+      "mean": 17.23,
+      "std": 3.65,
+      "median": 17.1,
+      "top_30_count": 0,
+      "highlight_2026": "Giảm mạnh so với 2025 (~19,70) do Địa lý phân hóa sâu (>=8 chỉ 2,8%) và Ngữ văn 0 điểm 10; chỉ 55 thí sinh >=28,0 và 0 em >=29,0.",
+      "percentile_anchors": [
+        {"score": 14.0, "percentile": 20.5},
+        {"score": 15.0, "percentile": 29.2},
+        {"score": 16.0, "percentile": 38.8},
+        {"score": 17.0, "percentile": 48.9},
+        {"score": 18.0, "percentile": 59.0},
+        {"score": 19.0, "percentile": 68.5},
+        {"score": 20.0, "percentile": 77.0},
+        {"score": 21.0, "percentile": 84.1},
+        {"score": 22.0, "percentile": 89.7},
+        {"score": 23.0, "percentile": 93.8},
+        {"score": 24.0, "percentile": 96.6},
+        {"score": 25.0, "percentile": 98.4},
+        {"score": 26.0, "percentile": 99.4},
+        {"score": 27.0, "percentile": 99.84},
+        {"score": 28.0, "percentile": 99.98},
+        {"score": 29.0, "percentile": 100.0},
+        {"score": 30.0, "percentile": 100.0}
+      ]
+    },
+    "D01": {
+      "code": "D01",
+      "name": "Khối D01 (Toán - Ngữ văn - Tiếng Anh)",
+      "subjects": ["Toán", "Ngữ văn", "Tiếng Anh"],
+      "group_focus": "Kinh tế & Quản trị, Tài chính - Ngân hàng, Ngôn ngữ & Truyền thông, Luật, Logistics",
+      "provenance": "official_2026",
+      "candidate_count": 330500,
+      "mean": 19.01,
+      "std": 3.72,
+      "median": 19.15,
+      "top_30_count": 0,
+      "highlight_2026": "Đông thí sinh nhất toàn quốc (>330.500 em); đỉnh phổ 18–19; top 500 từ ~27,0+.",
+      "percentile_anchors": [
+        {"score": 14.0, "percentile": 9.8},
+        {"score": 15.0, "percentile": 14.8},
+        {"score": 16.0, "percentile": 21.2},
+        {"score": 17.0, "percentile": 29.4},
+        {"score": 18.0, "percentile": 39.1},
+        {"score": 19.0, "percentile": 49.8},
+        {"score": 20.0, "percentile": 60.8},
+        {"score": 21.0, "percentile": 71.2},
+        {"score": 22.0, "percentile": 80.3},
+        {"score": 23.0, "percentile": 87.7},
+        {"score": 24.0, "percentile": 93.0},
+        {"score": 25.0, "percentile": 96.6},
+        {"score": 26.0, "percentile": 98.7},
+        {"score": 27.0, "percentile": 99.65},
+        {"score": 28.0, "percentile": 99.94},
+        {"score": 29.0, "percentile": 99.99},
+        {"score": 30.0, "percentile": 100.0}
+      ]
+    },
+    "D07": {
+      "code": "D07",
+      "name": "Khối D07 (Toán - Hóa học - Tiếng Anh)",
+      "subjects": ["Toán", "Hóa học", "Tiếng Anh"],
+      "group_focus": "Kỹ thuật Hóa - Sinh, Dược học, Kinh tế, CNTT, Khoa học dữ liệu",
+      "provenance": "calibrated_2026",
+      "candidate_count": 68000,
+      "mean": 18.55,
+      "std": 3.8,
+      "median": 18.75,
+      "top_30_count": 0,
+      "highlight_2026": "Hiệu chỉnh từ phổ môn thi 2026 (Toán TB 5,65 + Hóa tích cực + Tiếng Anh phân hóa).",
+      "percentile_anchors": [
+        {"score": 14.0, "percentile": 12.4},
+        {"score": 15.0, "percentile": 18.2},
+        {"score": 16.0, "percentile": 25.4},
+        {"score": 17.0, "percentile": 33.9},
+        {"score": 18.0, "percentile": 43.2},
+        {"score": 19.0, "percentile": 52.9},
+        {"score": 20.0, "percentile": 62.6},
+        {"score": 21.0, "percentile": 71.6},
+        {"score": 22.0, "percentile": 79.6},
+        {"score": 23.0, "percentile": 86.2},
+        {"score": 24.0, "percentile": 91.2},
+        {"score": 25.0, "percentile": 94.9},
+        {"score": 26.0, "percentile": 97.4},
+        {"score": 27.0, "percentile": 98.9},
+        {"score": 28.0, "percentile": 99.65},
+        {"score": 29.0, "percentile": 99.95},
+        {"score": 30.0, "percentile": 100.0}
+      ]
+    },
+    "A02": {
+      "code": "A02",
+      "name": "Khối A02 (Toán - Vật lý - Sinh học)",
+      "subjects": ["Toán", "Vật lý", "Sinh học"],
+      "group_focus": "Kỹ thuật y sinh, Vật lý y khoa, Công nghệ sinh học, Sư phạm Khoa học tự nhiên",
+      "provenance": "calibrated_2026",
+      "candidate_count": 24500,
+      "mean": 17.95,
+      "std": 3.85,
+      "median": 18.1,
+      "top_30_count": 0,
+      "highlight_2026": "Hiệu chỉnh theo phổ 2026 Toán + Vật lý (phân hóa mạnh) + Sinh học.",
+      "percentile_anchors": [
+        {"score": 14.0, "percentile": 16.0},
+        {"score": 15.0, "percentile": 23.1},
+        {"score": 16.0, "percentile": 31.4},
+        {"score": 17.0, "percentile": 40.7},
+        {"score": 18.0, "percentile": 50.5},
+        {"score": 19.0, "percentile": 60.2},
+        {"score": 20.0, "percentile": 69.4},
+        {"score": 21.0, "percentile": 77.6},
+        {"score": 22.0, "percentile": 84.5},
+        {"score": 23.0, "percentile": 89.9},
+        {"score": 24.0, "percentile": 93.9},
+        {"score": 25.0, "percentile": 96.6},
+        {"score": 26.0, "percentile": 98.3},
+        {"score": 27.0, "percentile": 99.3},
+        {"score": 28.0, "percentile": 99.78},
+        {"score": 29.0, "percentile": 99.96},
+        {"score": 30.0, "percentile": 100.0}
+      ]
+    },
+    "D14": {
+      "code": "D14",
+      "name": "Khối D14 (Ngữ văn - Lịch sử - Tiếng Anh)",
+      "subjects": ["Ngữ văn", "Lịch sử", "Tiếng Anh"],
+      "group_focus": "Truyền thông, Báo chí, Quan hệ quốc tế, Ngôn ngữ, Sư phạm Xã hội, Luật",
+      "provenance": "calibrated_2026",
+      "candidate_count": 52000,
+      "mean": 18.15,
+      "std": 3.6,
+      "median": 18.3,
+      "top_30_count": 0,
+      "highlight_2026": "Hiệu chỉnh theo phổ 2026 Ngữ văn (TB 6,50) + Lịch sử + Tiếng Anh, ổn định hơn C00.",
+      "percentile_anchors": [
+        {"score": 14.0, "percentile": 13.5},
+        {"score": 15.0, "percentile": 20.0},
+        {"score": 16.0, "percentile": 28.0},
+        {"score": 17.0, "percentile": 37.4},
+        {"score": 18.0, "percentile": 47.6},
+        {"score": 19.0, "percentile": 58.0},
+        {"score": 20.0, "percentile": 68.0},
+        {"score": 21.0, "percentile": 76.9},
+        {"score": 22.0, "percentile": 84.4},
+        {"score": 23.0, "percentile": 90.2},
+        {"score": 24.0, "percentile": 94.4},
+        {"score": 25.0, "percentile": 97.2},
+        {"score": 26.0, "percentile": 98.8},
+        {"score": 27.0, "percentile": 99.6},
+        {"score": 28.0, "percentile": 99.9},
+        {"score": 29.0, "percentile": 99.99},
+        {"score": 30.0, "percentile": 100.0}
+      ]
+    }
+  },
+  "priority_rules": {
+    "taper_threshold": 22.5,
+    "max_score": 30.0,
+    "taper_denominator": 7.5,
+    "formula_note": "Theo Quy chế tuyển sinh của Bộ GD&ĐT (giữ nguyên trong Thông tư 06/2026/TT-BGDĐT): Điểm ưu tiên đối với thí sinh đạt tổng điểm từ 22,5 trở lên (thang 30) được tính theo công thức: Điểm ưu tiên thực nhận = [(30 - Tổng điểm đạt được) / 7,5] x Mức điểm ưu tiên quy định.",
+    "regulation_2026": {
+      "circular": "Thông tư 06/2026/TT-BGDĐT",
+      "effective_date": "2026-02-15",
+      "hoc_ba_min_thpt_score": 16.0,
+      "hoc_ba_official_floor_2026": 15.0,
+      "max_admission_methods": 5,
+      "max_wishes": 15,
+      "pedagogy_max_wish_rank": 5,
+      "max_certificate_bonus_30": 3.0,
+      "max_foreign_lang_bonus_30": 1.5,
+      "no_certificate_double_counting": true,
+      "mandatory_percentile_equating": true,
+      "summary_vi": "Thông tư 06/2026/TT-BGDĐT (hiệu lực 15/02/2026): Bắt buộc quy đổi điểm tương đương bằng phương pháp bách phân vị giữa các phương thức/tổ hợp; xét Học bạ dùng đủ 6 học kỳ (Toán hoặc Văn >= 1/3 trọng số) kèm ngưỡng sàn THPT (15,0/30 văn bản chính thức; 16,0/30 ngưỡng khuyến nghị an toàn); tối đa 5 phương thức/trường và tối đa 15 nguyện vọng (Sư phạm NV1–NV5); chứng chỉ ngoại ngữ không tính lặp khi đã quy đổi (cộng khuyến khích riêng <= 1,5/30; tổng điểm cộng toàn hồ sơ <= 3,0/30)."
+    },
+    "regions": {
+      "KV1": {
+        "code": "KV1",
+        "label": "Khu vực 1 (Miền núi, vùng cao, hải đảo, xã đặc biệt khó khăn)",
+        "bonus": 0.75
+      },
+      "KV2-NT": {
+        "code": "KV2-NT",
+        "label": "Khu vực 2 - Nông thôn",
+        "bonus": 0.5
+      },
+      "KV2": {
+        "code": "KV2",
+        "label": "Khu vực 2 (Thị xã, TP trực thuộc tỉnh)",
+        "bonus": 0.25
+      },
+      "KV3": {
+        "code": "KV3",
+        "label": "Khu vực 3 (Quận nội thành TP trực thuộc Trung ương)",
+        "bonus": 0.0
+      }
+    },
+    "policy_groups": {
+      "UT1": {
+        "code": "UT1",
+        "label": "Nhóm ưu tiên 1 (Đối tượng 01 - 04)",
+        "bonus": 2.0
+      },
+      "UT2": {
+        "code": "UT2",
+        "label": "Nhóm ưu tiên 2 (Đối tượng 05 - 07)",
+        "bonus": 1.0
+      },
+      "NONE": {
+        "code": "NONE",
+        "label": "Không thuộc đối tượng ưu tiên",
+        "bonus": 0.0
+      }
+    }
+  },
+  "conversion_curves": {
+    "HSA": {
+      "code": "HSA",
+      "name": "Đánh giá năng lực ĐHQG Hà Nội (HSA 2026)",
+      "scale_max": 150,
+      "scale_min": 0,
+      "mean_2026": 79.39,
+      "max_2026": 133,
+      "unit": "điểm / 150",
+      "description": "Bài thi ĐGNL ĐHQGHN 2026 (TB 79,39/150, trung vị 79,0, thủ khoa 133; >=105 chiếm 5,18%, >=100 chiếm 10,11%) quy đổi bách phân vị sang mặt bằng THPT 2026.",
+      "anchors": [
+        {"raw": 50, "thpt_30": 14.5},
+        {"raw": 65, "thpt_30": 16.9},
+        {"raw": 75, "thpt_30": 18.8},
+        {"raw": 80, "thpt_30": 19.8},
+        {"raw": 90, "thpt_30": 22.2},
+        {"raw": 95, "thpt_30": 23.4},
+        {"raw": 100, "thpt_30": 24.6},
+        {"raw": 105, "thpt_30": 25.8},
+        {"raw": 110, "thpt_30": 26.9},
+        {"raw": 115, "thpt_30": 27.9},
+        {"raw": 120, "thpt_30": 28.6},
+        {"raw": 125, "thpt_30": 29.2},
+        {"raw": 133, "thpt_30": 29.85},
+        {"raw": 150, "thpt_30": 30.0}
+      ]
+    },
+    "V-ACT": {
+      "code": "V-ACT",
+      "name": "Đánh giá năng lực ĐHQG TP.HCM (V-ACT 2026)",
+      "scale_max": 1200,
+      "scale_min": 0,
+      "mean_2026": 681.0,
+      "max_2026": 1139,
+      "unit": "điểm / 1200",
+      "description": "Bài thi ĐGNL ĐHQG TP.HCM 2026 (TB 680–682/1200, thủ khoa 1.139; >=900 chiếm ~8%, >=800 chiếm ~22%) quy đổi bách phân vị sang mặt bằng THPT 2026.",
+      "anchors": [
+        {"raw": 450, "thpt_30": 14.5},
+        {"raw": 550, "thpt_30": 16.5},
+        {"raw": 600, "thpt_30": 17.8},
+        {"raw": 700, "thpt_30": 20.4},
+        {"raw": 750, "thpt_30": 21.6},
+        {"raw": 800, "thpt_30": 22.8},
+        {"raw": 850, "thpt_30": 24.0},
+        {"raw": 900, "thpt_30": 25.1},
+        {"raw": 950, "thpt_30": 26.5},
+        {"raw": 980, "thpt_30": 27.3},
+        {"raw": 1020, "thpt_30": 28.2},
+        {"raw": 1050, "thpt_30": 28.9},
+        {"raw": 1139, "thpt_30": 29.85},
+        {"raw": 1200, "thpt_30": 30.0}
+      ]
+    },
+    "TSA": {
+      "code": "TSA",
+      "name": "Đánh giá tư duy ĐH Bách khoa Hà Nội (TSA 2026)",
+      "scale_max": 100,
+      "scale_min": 0,
+      "mean_2026": 54.96,
+      "max_2026": 98.98,
+      "unit": "điểm / 100",
+      "description": "Bài thi ĐGTD Bách khoa Hà Nội 2026 (~60.000 lượt thi, TB 54,96/100, kỷ lục thủ khoa 98,98; >70 có 1.577 em, >80 có 175 em) quy đổi bách phân vị sang THPT 2026.",
+      "anchors": [
+        {"raw": 35.0, "thpt_30": 14.5},
+        {"raw": 45.0, "thpt_30": 16.8},
+        {"raw": 50.0, "thpt_30": 18.2},
+        {"raw": 55.0, "thpt_30": 19.6},
+        {"raw": 60.0, "thpt_30": 21.8},
+        {"raw": 65.0, "thpt_30": 23.8},
+        {"raw": 70.0, "thpt_30": 26.8},
+        {"raw": 75.0, "thpt_30": 27.8},
+        {"raw": 80.0, "thpt_30": 28.7},
+        {"raw": 85.0, "thpt_30": 29.2},
+        {"raw": 90.0, "thpt_30": 29.6},
+        {"raw": 98.98, "thpt_30": 29.95},
+        {"raw": 100.0, "thpt_30": 30.0}
+      ]
+    },
+    "HOC_BA": {
+      "code": "HOC_BA",
+      "name": "Xét tuyển Học bạ THPT (6 Học kỳ — Thông tư 06/2026)",
+      "scale_max": 30,
+      "scale_min": 0,
+      "unit": "điểm / 30",
+      "description": "Theo Thông tư 06/2026/TT-BGDĐT, xét Học bạ bắt buộc dùng 6 học kỳ (Toán hoặc Văn >= 1/3 trọng số), đạt ngưỡng sàn điểm thi tốt nghiệp THPT (15,0 chính thức / 16,0 khuyến nghị) và quy đổi bách phân vị sang mặt bằng THPT 2026.",
+      "anchors": [
+        {"raw": 18.0, "thpt_30": 14.8},
+        {"raw": 19.5, "thpt_30": 16.2},
+        {"raw": 21.0, "thpt_30": 17.7},
+        {"raw": 22.5, "thpt_30": 19.3},
+        {"raw": 24.0, "thpt_30": 21.0},
+        {"raw": 25.5, "thpt_30": 22.8},
+        {"raw": 27.0, "thpt_30": 24.8},
+        {"raw": 28.0, "thpt_30": 26.2},
+        {"raw": 28.8, "thpt_30": 27.4},
+        {"raw": 29.4, "thpt_30": 28.4},
+        {"raw": 30.0, "thpt_30": 29.3}
+      ]
+    },
+    "IELTS": {
+      "code": "IELTS",
+      "name": "Quy đổi chứng chỉ IELTS Academic (Thông tư 06/2026)",
+      "scale_max": 9.0,
+      "scale_min": 5.0,
+      "unit": "Band IELTS",
+      "description": "Theo Thông tư 06/2026/TT-BGDĐT: Chứng chỉ ngoại ngữ KHÔNG được tính lặp (chỉ chọn quy đổi điểm môn Tiếng Anh HOẶC cộng điểm khuyến khích tối đa 1,5/30; tổng điểm cộng toàn hồ sơ <= 3,0/30).",
+      "bands": [
+        {
+          "band": 5.0,
+          "label": "5.0",
+          "english_10": 8.0,
+          "bonus_30": 0.5,
+          "note": "Đạt chuẩn miễn thi Ngoại ngữ tốt nghiệp THPT; nhiều trường quy đổi 8,0 điểm Tiếng Anh hoặc cộng 0,5 điểm khuyến khích (không cộng lặp)."
+        },
+        {
+          "band": 5.5,
+          "label": "5.5",
+          "english_10": 8.5,
+          "bonus_30": 0.75,
+          "note": "Quy đổi 8,5 điểm Tiếng Anh hoặc cộng 0,75 điểm khuyến khích (không áp dụng đồng thời)."
+        },
+        {
+          "band": 6.0,
+          "label": "6.0",
+          "english_10": 9.0,
+          "bonus_30": 1.0,
+          "note": "Ngưỡng phổ biến xét tuyển kết hợp nhóm trường Top 1–2; chọn quy đổi 9,0 Tiếng Anh hoặc cộng 1,0 điểm."
+        },
+        {
+          "band": 6.5,
+          "label": "6.5",
+          "english_10": 9.5,
+          "bonus_30": 1.25,
+          "note": "Quy đổi 9,5 điểm Tiếng Anh hoặc cộng 1,25 điểm khuyến khích theo trần Thông tư 06/2026."
+        },
+        {
+          "band": 7.0,
+          "label": "7.0",
+          "english_10": 10.0,
+          "bonus_30": 1.5,
+          "note": "Quy đổi tối đa 10,0 điểm Tiếng Anh HOẶC hưởng trần điểm cộng chứng chỉ ngoại ngữ 1,5/30 (Thông tư 06/2026)."
+        },
+        {
+          "band": 7.5,
+          "label": "7.5",
+          "english_10": 10.0,
+          "bonus_30": 1.5,
+          "note": "Quy đổi 10,0 điểm Tiếng Anh HOẶC mức trần 1,5/30 cho chứng chỉ ngoại ngữ; ưu thế lớn vào chương trình Tiên tiến/Quốc tế."
+        },
+        {
+          "band": 8.0,
+          "label": "8.0",
+          "english_10": 10.0,
+          "bonus_30": 1.5,
+          "note": "Quy đổi 10,0 điểm Tiếng Anh HOẶC trần cộng chứng chỉ 1,5/30 (tổng điểm cộng toàn hồ sơ <= 3,0/30 theo Thông tư 06/2026)."
+        },
+        {
+          "band": 8.5,
+          "label": "8.5+",
+          "english_10": 10.0,
+          "bonus_30": 1.5,
+          "note": "Mức xuất sắc (8,5–9,0), quy đổi 10,0 Tiếng Anh hoặc trần cộng chứng chỉ 1,5/30 và lợi thế xét học bổng."
+        }
+      ]
+    }
+  }
+}

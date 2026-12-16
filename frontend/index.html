@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HUST Pathfinder 2027 — Dự đoán Điểm chuẩn 2027 &amp; Tư vấn Tuyển sinh Đại học</title>
+  <meta name="description" content="HUST Pathfinder 2027 — Nền tảng dự đoán điểm chuẩn đại học 2027 dựa trên điểm chuẩn chính thức 2026, phổ điểm THPT 2026 Bộ GD&ĐT, Thông tư 06/2026/TT-BGDĐT, hướng nghiệp Holland RIASEC và tối ưu nguyện vọng lọc ảo." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23C8102E'/%3E%3Cstop offset='100%25' stop-color='%23991B1B'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='36' height='36' rx='10' fill='url(%23g)'/%3E%3Cpolygon points='18,5 21.5,14.5 31,18 21.5,21.5 18,31 14.5,21.5 5,18 14.5,14.5' fill='%23FFFFFF'/%3E%3Ccircle cx='18' cy='18' r='3' fill='%23C8102E'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <!-- Sticky Top Navigation Bar -->
+  <header class="app-header" id="app-header">
+    <div class="header-inner">
+      <a href="#predict" class="brand-link" data-tab="predict" aria-label="HUST Pathfinder 2027">
+        <span class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="36" height="36" fill="none">
+            <defs>
+              <linearGradient id="hustGrad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#C8102E"/>
+                <stop offset="100%" stop-color="#991B1B"/>
+              </linearGradient>
+            </defs>
+            <rect width="36" height="36" rx="10" fill="url(#hustGrad)"/>
+            <circle cx="18" cy="18" r="11.5" stroke="#FFFFFF" stroke-width="1.5" stroke-opacity="0.45"/>
+            <polygon points="18,6.5 21.1,14.9 29.5,18 21.1,21.1 18,29.5 14.9,21.1 6.5,18 14.9,14.9" fill="#FFFFFF" fill-opacity="0.95"/>
+            <polygon points="18,10.5 20.2,15.8 18,18 15.8,15.8" fill="#C8102E"/>
+            <circle cx="18" cy="18" r="2.2" fill="#D97706" stroke="#FFFFFF" stroke-width="1"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name"><span class="brand-hust">HUST</span> <span class="brand-sub">Pathfinder</span></span>
+          <span class="brand-year">2027</span>
+        </span>
+      </a>
+
+      <!-- Desktop 5 Primary Tabs -->
+      <nav class="primary-nav" id="primary-nav" aria-label="Điều hướng chính">
+        <button type="button" class="nav-tab active" data-tab="predict">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15l5-5 3.5 3.5L17 7"/><path d="M13 7h4v4"/></svg>
+          <span>Dự đoán 2027</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="converter">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="14" height="14" rx="2.5"/><path d="M7 8h6M7 12h3M13 12h.01"/></svg>
+          <span>Quy đổi Điểm</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="career">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7.5"/><polygon points="10,6 11.7,9.5 14,10 11.7,10.5 10,14 8.3,10.5 6,10 8.3,9.5"/></svg>
+          <span>Hướng nghiệp &amp; AI</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="wishlist">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h12M4 10h8M4 15h6"/><path d="M14 11l2 2 3-3.5"/></svg>
+          <span>Tối ưu Nguyện vọng</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="explore">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="5.5"/><path d="M13.5 13.5L17 17"/></svg>
+          <span>Tra cứu UniMap</span>
+        </button>
+      </nav>
+
+      <!-- Right Persistent Utilities -->
+      <div class="header-actions">
+        <button type="button" class="score-pill" id="global-score-pill" title="Nhấn để chỉnh nhanh điểm &amp; khối thi">
+          <span class="pill-dot" aria-hidden="true"></span>
+          <span id="score-pill-text" class="tabular">A00 · 25.50 đ</span>
+        </button>
+
+        <button type="button" class="wishlist-pill" id="global-wishlist-pill" data-tab="wishlist" title="Danh sách nguyện vọng của bạn">
+          <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3.5h10a1 1 0 0 1 1 1v12.5l-6-3.5-6 3.5V4.5a1 1 0 0 1 1-1z"/></svg>
+          <span>NV (<span id="wishlist-count-badge" class="tabular">0</span>)</span>
+        </button>
+
+        <button type="button" class="icon-btn" id="theme-toggle-btn" title="Đổi giao diện Sáng / Tối" aria-label="Đổi giao diện Sáng / Tối">
+          <svg id="theme-icon-sun" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" hidden><circle cx="10" cy="10" r="3.5"/><path d="M10 2.5v2M10 15.5v2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M2.5 10h2M15.5 10h2M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4"/></svg>
+          <svg id="theme-icon-moon" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 11.8A6.5 6.5 0 0 1 8.2 3.5a6.5 6.5 0 1 0 8.3 8.3z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Quick Score Popover -->
+  <div class="quick-score-popover" id="quick-score-popover" hidden>
+    <div class="popover-header">
+      <strong>Cập nhật nhanh hồ sơ điểm</strong>
+      <button type="button" class="close-x" id="close-score-popover" aria-label="Đóng">&times;</button>
+    </div>
+    <div class="popover-body">
+      <label class="field-label">
+        <span>Khối xét tuyển</span>
+        <select id="quick-block-select" class="input-control">
+          <option value="A00">A00 — Toán, Lý, Hóa</option>
+          <option value="A01">A01 — Toán, Lý, Anh</option>
+          <option value="B00">B00 — Toán, Hóa, Sinh</option>
+          <option value="C00">C00 — Văn, Sử, Địa</option>
+          <option value="D01">D01 — Toán, Văn, Anh</option>
+          <option value="D07">D07 — Toán, Hóa, Anh</option>
+          <option value="A02">A02 — Toán, Lý, Sinh</option>
+          <option value="D14">D14 — Văn, Sử, Anh</option>
+        </select>
+      </label>
+      <label class="field-label">
+        <span>Điểm xét tuyển (thang 30)</span>
+        <input type="number" id="quick-score-input" class="input-control tabular" min="10" max="30" step="0.05" value="25.50" />
+      </label>
+      <div class="popover-actions">
+        <button type="button" class="btn btn-primary btn-sm" id="quick-score-apply">Áp dụng toàn trang</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="quick-go-converter">Tính điểm ưu tiên</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="app-main" id="app-main">
+    <section class="tab-panel active" id="panel-predict" data-panel="predict" aria-label="Dự đoán điểm chuẩn 2027"></section>
+    <section class="tab-panel" id="panel-converter" data-panel="converter" aria-label="Quy đổi điểm đa phương thức" hidden></section>
+    <section class="tab-panel" id="panel-career" data-panel="career" aria-label="Hướng nghiệp Holland và AI HUST Pathfinder" hidden></section>
+    <section class="tab-panel" id="panel-wishlist" data-panel="wishlist" aria-label="Tối ưu nguyện vọng và so sánh" hidden></section>
+    <section class="tab-panel" id="panel-explore" data-panel="explore" aria-label="Tra cứu trường và ngành UniMap" hidden></section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="app-footer">
+    <div class="footer-inner">
+      <div>
+        <strong>HUST Pathfinder 2027</strong> — Dự đoán điểm chuẩn 2027, quy đổi điểm Bộ GD&amp;ĐT &amp; định hướng nghề nghiệp bằng dữ liệu thực tế 2022–2026.
+      </div>
+      <div class="footer-meta" id="footer-stats">Dữ liệu tuyển sinh 2022–2026 · Dự báo 2027 · Thông tư 06/2026/TT-BGDĐT</div>
+    </div>
+  </footer>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-bottom-nav" id="mobile-bottom-nav" aria-label="Điều hướng di động">
+    <button type="button" class="mobile-nav-btn active" data-tab="predict">
+      <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 15l5-5 3.5 3.5L17 7"/><path d="M13 7h4v4"/></svg>
+      <span>Dự đoán</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-tab="converter">
+      <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="14" height="14" rx="2.5"/><path d="M7 8h6M7 12h3"/></svg>
+      <span>Quy đổi</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-tab="career">
+      <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="7.5"/><polygon points="10,6 11.7,9.5 14,10 11.7,10.5 10,14 8.3,10.5 6,10 8.3,9.5"/></svg>
+      <span>Hướng nghiệp</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-tab="wishlist">
+      <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h12M4 10h8M4 15h6"/><path d="M14 11l2 2 3-3.5"/></svg>
+      <span>Nguyện vọng</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-tab="explore">
+      <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="9" r="5.5"/><path d="M13.5 13.5L17 17"/></svg>
+      <span>UniMap</span>
+    </button>
+  </nav>
+
+  <!-- Major Detail Slide-Over Drawer -->
+  <div class="drawer-backdrop" id="major-drawer-backdrop" hidden></div>
+  <aside class="major-drawer" id="major-drawer" role="dialog" aria-modal="true" aria-labelledby="major-drawer-title" hidden>
+    <div class="drawer-header">
+      <div>
+        <div class="drawer-eyebrow" id="major-drawer-uni"></div>
+        <h2 class="drawer-title" id="major-drawer-title">Chi tiết ngành học</h2>
+      </div>
+      <button type="button" class="close-x" id="major-drawer-close" aria-label="Đóng chi tiết">&times;</button>
+    </div>
+    <div class="drawer-body" id="major-drawer-body"></div>
+  </aside>
+
+  <!-- Floating HUST Pathfinder AI Advisor Widget -->
+  <div class="floating-advisor" id="floating-advisor">
+    <button type="button" class="floating-advisor-fab" id="floating-advisor-toggle" aria-expanded="false">
+      <span class="fab-spark" aria-hidden="true">
+        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M10 2.5l1.9 4.6 4.6 1.9-4.6 1.9L10 15.5l-1.9-4.6-4.6-1.9 4.6-1.9L10 2.5z"/></svg>
+      </span>
+      <span>Hỏi AI Pathfinder</span>
+    </button>
+    <div class="floating-advisor-drawer" id="floating-advisor-drawer" hidden>
+      <div class="advisor-drawer-head">
+        <div class="advisor-title-group">
+          <span class="advisor-badge-dot"></span>
+          <div>
+            <strong>Cố vấn AI HUST Pathfinder</strong>
+            <div class="advisor-subtitle" id="floating-advisor-ctx">Đang đồng bộ hồ sơ điểm</div>
+          </div>
+        </div>
+        <button type="button" class="close-x" id="floating-advisor-close" aria-label="Đóng cố vấn AI">&times;</button>
+      </div>
+      <div class="advisor-messages" id="floating-advisor-messages"></div>
+      <div class="advisor-prompts" id="floating-advisor-prompts"></div>
+      <form class="advisor-input-bar" id="floating-advisor-form">
+        <input type="text" id="floating-advisor-input" class="input-control" placeholder="Hỏi điểm chuẩn, học phí, chiến lược NV..." autocomplete="off" />
+        <button type="submit" class="btn btn-accent btn-sm">Gửi</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,445 @@
+{
+  "assessment_name": "Trắc nghiệm Định hướng Nghề nghiệp Holland RIASEC (HUST Pathfinder)",
+  "version": "2027.1",
+  "scale": [
+    {"value": 1, "label": "Hoàn toàn không đúng"},
+    {"value": 2, "label": "Ít đúng với tôi"},
+    {"value": 3, "label": "Bình thường / Trung lập"},
+    {"value": 4, "label": "Khá đúng với tôi"},
+    {"value": 5, "label": "Hoàn toàn đúng với tôi"}
+  ],
+  "questions": [
+    {
+      "id": "R1",
+      "dimension": "R",
+      "statement": "Tôi thích tháo lắp, sửa chữa thiết bị điện tử, máy móc hoặc tìm hiểu nguyên lý vận hành của hệ thống kỹ thuật.",
+      "weight": 1.0
+    },
+    {
+      "id": "R2",
+      "dimension": "R",
+      "statement": "Tôi hào hứng với các công việc tạo ra sản phẩm hữu hình như thiết kế mạch điện, robot, mô hình cơ khí hay công trình xây dựng.",
+      "weight": 1.0
+    },
+    {
+      "id": "R3",
+      "dimension": "R",
+      "statement": "Tôi ưu tiên học qua thực hành, phòng thí nghiệm và giải quyết vấn đề thực tế hơn là chỉ đọc lý thuyết thuần túy.",
+      "weight": 1.0
+    },
+    {
+      "id": "I1",
+      "dimension": "I",
+      "statement": "Tôi thích phân tích dữ liệu, tìm quy luật ẩn sau các con số hoặc lập trình giải các bài toán logic phức tạp.",
+      "weight": 1.0
+    },
+    {
+      "id": "I2",
+      "dimension": "I",
+      "statement": "Tôi thường đặt câu hỏi 'tại sao' và sẵn sàng đào sâu nghiên cứu tài liệu khoa học, y sinh hoặc công nghệ mới.",
+      "weight": 1.0
+    },
+    {
+      "id": "I3",
+      "dimension": "I",
+      "statement": "Tôi tự tin khi phải giải quyết một vấn đề chưa có lời giải mẫu bằng tư duy phản biện và phương pháp khoa học.",
+      "weight": 1.0
+    },
+    {
+      "id": "A1",
+      "dimension": "A",
+      "statement": "Tôi thích sáng tạo nội dung, viết lách, thiết kế hình ảnh, dựng video hoặc kể chuyện qua ngôn ngữ và truyền thông.",
+      "weight": 1.0
+    },
+    {
+      "id": "A2",
+      "dimension": "A",
+      "statement": "Tôi cảm thấy tràn đầy năng lượng trong môi trường tự do ý tưởng, không bị gò bó bởi quy trình rập khuôn.",
+      "weight": 1.0
+    },
+    {
+      "id": "A3",
+      "dimension": "A",
+      "statement": "Tôi nhạy bén với thẩm mỹ, xu hướng văn hóa, ngoại ngữ và thích biến ý tưởng trừu tượng thành trải nghiệm thu hút người xem.",
+      "weight": 1.0
+    },
+    {
+      "id": "S1",
+      "dimension": "S",
+      "statement": "Tôi thấy hạnh phúc khi lắng nghe, giảng giải kiến thức hoặc trực tiếp chăm sóc, hỗ trợ người khác vượt qua khó khăn.",
+      "weight": 1.0
+    },
+    {
+      "id": "S2",
+      "dimension": "S",
+      "statement": "Bạn bè thường tìm đến tôi để xin lời khuyên, nhờ giải thích bài học hoặc điều phối các hoạt động cộng đồng, thiện nguyện.",
+      "weight": 1.0
+    },
+    {
+      "id": "S3",
+      "dimension": "S",
+      "statement": "Tôi mong muốn nghề nghiệp tương lai tạo ra giá trị nhân văn trực tiếp cho sức khỏe, giáo dục hoặc đời sống xã hội.",
+      "weight": 1.0
+    },
+    {
+      "id": "E1",
+      "dimension": "E",
+      "statement": "Tôi thích dẫn dắt đội nhóm, thuyết trình thuyết phục người khác và chủ động nhận trách nhiệm trong các dự án tập thể.",
+      "weight": 1.0
+    },
+    {
+      "id": "E2",
+      "dimension": "E",
+      "statement": "Tôi hứng thú với kinh doanh, thương lượng, xây dựng chiến lược tăng trưởng, marketing hoặc khởi nghiệp.",
+      "weight": 1.0
+    },
+    {
+      "id": "E3",
+      "dimension": "E",
+      "statement": "Tôi bị thúc đẩy bởi mục tiêu rõ ràng, môi trường cạnh tranh năng động và cơ hội tạo ra đột phá về doanh thu hay tầm ảnh hưởng.",
+      "weight": 1.0
+    },
+    {
+      "id": "C1",
+      "dimension": "C",
+      "statement": "Tôi cẩn trọng, ngăn nắp và thích làm việc với bảng tính, số liệu tài chính, hồ sơ pháp lý hoặc quy trình chuẩn hóa.",
+      "weight": 1.0
+    },
+    {
+      "id": "C2",
+      "dimension": "C",
+      "statement": "Tôi dễ dàng phát hiện sai sót nhỏ trong văn bản, hợp đồng, báo cáo kế toán hoặc lịch trình vận hành chuỗi cung ứng.",
+      "weight": 1.0
+    },
+    {
+      "id": "C3",
+      "dimension": "C",
+      "statement": "Tôi làm việc hiệu quả nhất khi có kế hoạch chi tiết, tiêu chuẩn đo lường minh bạch và tiến độ được kiểm soát chặt chẽ.",
+      "weight": 1.0
+    }
+  ],
+  "profiles": {
+    "R": {
+      "code": "R",
+      "name_en": "Realistic",
+      "name_vi": "Nhóm Kỹ thuật - Thực tế (Realistic)",
+      "tagline": "Thực thi chuẩn xác, làm chủ công nghệ phần cứng, hệ thống kỹ thuật và sản xuất hiện đại.",
+      "summary": "Người thuộc nhóm Thực tế (R) có tư duy cụ thể, thích tương tác trực tiếp với thiết bị, máy móc, hệ thống tự động hóa, vi mạch hoặc hạ tầng kỹ thuật. Bạn thường giải quyết vấn đề bằng hành động rõ ràng, bền bỉ và có khả năng chuyển hóa bản vẽ kỹ thuật thành sản phẩm vận hành ổn định trong đời sống.",
+      "strengths": [
+        "Tư duy không gian, kỹ thuật và vận hành hệ thống vững vàng",
+        "Học nhanh qua thực hành, thử nghiệm và tối ưu quy trình sản xuất",
+        "Tính kỷ luật, kiên trì và khả năng làm việc chính xác cao",
+        "Thích ứng tốt với công nghệ phần cứng, IoT, bán dẫn và tự động hóa"
+      ],
+      "recommended_categories": [
+        "Kỹ thuật & Bán dẫn",
+        "CNTT & AI",
+        "Logistics & Chuỗi cung ứng"
+      ],
+      "roadmap_steps": [
+        {
+          "stage": "Lớp 12 & Xét tuyển",
+          "title": "Củng cố nền tảng Toán - Lý và chọn trường có xưởng/lab mạnh",
+          "actions": [
+            "Tập trung khối A00/A01 và luyện thêm bài thi ĐGTD (TSA) hoặc ĐGNL để mở rộng cơ hội vào các trường kỹ thuật đầu ngành.",
+            "Ưu tiên chương trình có phòng thí nghiệm bán dẫn, cơ điện tử, robotics hoặc liên kết doanh nghiệp FDI."
+          ]
+        },
+        {
+          "stage": "Năm 1 - Năm 2 Đại học",
+          "title": "Xây nền tảng kỹ thuật lõi và kỹ năng công cụ",
+          "actions": [
+            "Thành thạo CAD/CAE, lập trình nhúng C/C++, Python, PLC hoặc mô phỏng mạch điện tử (Verilog/SystemVerilog).",
+            "Tham gia CLB Robocon, nghiên cứu khoa học sinh viên và đạt tối thiểu IELTS 6.0 hoặc tiếng Nhật/Hàn kỹ thuật."
+          ]
+        },
+        {
+          "stage": "Năm 3 - Năm 4 Đại học",
+          "title": "Thực tập nhà máy, trung tâm R&D và hoàn thiện đồ án thực chiến",
+          "actions": [
+            "Thực tập tại các tập đoàn công nghệ - sản xuất (Viettel, FPT Semiconductor, Samsung, Bosch, Intel, VinFast, Marvell...).",
+            "Sở hữu ít nhất 2 dự án kỹ thuật có sản phẩm demo/mô phỏng hoàn chỉnh trong portfolio."
+          ]
+        },
+        {
+          "stage": "0 - 3 năm sau tốt nghiệp",
+          "title": "Chuyên sâu kỹ sư hệ thống hoặc quản lý kỹ thuật",
+          "actions": [
+            "Đảm nhận vai trò Kỹ sư Thiết kế Vi mạch, Kỹ sư Tự động hóa, Kỹ sư Hệ thống Nhúng hoặc Kỹ sư Chuỗi cung ứng.",
+            "Lấy chứng chỉ chuyên môn quốc tế (AWS IoT, Siemens, Six Sigma Green Belt) để bứt phá thu nhập."
+          ]
+        }
+      ],
+      "future_outlook_2030": "Giai đoạn 2026–2030, Việt Nam đặt mục tiêu đào tạo 50.000 kỹ sư bán dẫn và đẩy mạnh công nghiệp công nghệ cao, xe điện, năng lượng tái tạo cùng cảng biển thông minh. Nhân lực nhóm R kết hợp được phần cứng với AI/IoT và ngoại ngữ sẽ nằm trong nhóm khan hiếm nhất với mức đãi ngộ cạnh tranh khu vực."
+    },
+    "I": {
+      "code": "I",
+      "name_en": "Investigative",
+      "name_vi": "Nhóm Nghiên cứu - Phân tích (Investigative)",
+      "tagline": "Đào sâu bản chất vấn đề, làm chủ dữ liệu, thuật toán và tri thức khoa học.",
+      "summary": "Người thuộc nhóm Nghiên cứu (I) nổi bật với tư duy logic sắc bén, sự tò mò trí tuệ và năng lực phân tích hệ thống phức tạp. Bạn thích làm việc với thuật toán, dữ liệu lớn, mô hình tài chính định lượng hoặc khoa học y sinh, luôn tìm kiếm lời giải tối ưu dựa trên bằng chứng và thực nghiệm.",
+      "strengths": [
+        "Tư duy toán học, logic và phản biện vượt trội",
+        "Khả năng tự học nhanh công nghệ mới và đọc hiểu tài liệu chuyên sâu",
+        "Phân tích dữ liệu, mô hình hóa và giải quyết bài toán phức tạp",
+        "Tập trung cao độ và chuẩn xác trong nghiên cứu, lập trình, chẩn đoán"
+      ],
+      "recommended_categories": [
+        "CNTT & AI",
+        "Y - Dược",
+        "Kỹ thuật & Bán dẫn",
+        "Tài chính - Ngân hàng"
+      ],
+      "roadmap_steps": [
+        {
+          "stage": "Lớp 12 & Xét tuyển",
+          "title": "Tối ưu tổ hợp Khoa học tự nhiên & các kỳ thi đánh giá tư duy",
+          "actions": [
+            "Tập trung các tổ hợp A00, A01, B00, D07 kết hợp kỳ thi HSA/V-ACT/TSA để gia tăng xác suất vào ngành top.",
+            "Tìm hiểu sớm sự khác biệt giữa Khoa học Máy tính, Khoa học Dữ liệu, Y khoa, Dược học và Tài chính định lượng."
+          ]
+        },
+        {
+          "stage": "Năm 1 - Năm 2 Đại học",
+          "title": "Nắm chắc toán nền tảng, thuật toán hoặc khoa học cơ sở",
+          "actions": [
+            "Xây nền tảng vững về Xác suất thống kê, Đại số tuyến tính, Cấu trúc dữ liệu & Giải thuật (hoặc Giải phẫu - Sinh lý với khối Y - Dược).",
+            "Tham gia phòng lab nghiên cứu của giảng viên, các kỳ thi lập trình/Kaggle/Olympic sinh viên."
+          ]
+        },
+        {
+          "stage": "Năm 3 - Năm 4 Đại học",
+          "title": "Công bố nghiên cứu, thực tập chuyên sâu và chuẩn hóa ngoại ngữ",
+          "actions": [
+            "Thực tập ở vị trí AI/Data Engineer, Software Engineer, Quantitative Analyst hoặc thực hành lâm sàng tại bệnh viện lớn.",
+            "Đạt IELTS 6.5–7.5 để sẵn sàng làm việc trong môi trường toàn cầu hoặc học tiếp Thạc sĩ/Nội trú."
+          ]
+        },
+        {
+          "stage": "0 - 3 năm sau tốt nghiệp",
+          "title": "Trở thành chuyên gia công nghệ, dữ liệu hoặc bác sĩ/dược sĩ chuyên khoa",
+          "actions": [
+            "Phát triển chuyên môn sâu trong AI ứng dụng, An toàn thông tin, Thiết kế chip, Fintech hoặc Y học chính xác.",
+            "Xây dựng dấu ấn qua các sản phẩm thực tế, bài báo khoa học hoặc chứng chỉ chuyên ngành (CFA, AWS/GCP ML, Bác sĩ nội trú)."
+          ]
+        }
+      ],
+      "future_outlook_2030": "Chuyển đổi số, trí tuệ nhân tạo tạo sinh (GenAI), an ninh mạng và y học công nghệ cao đang tái định hình nền kinh tế Việt Nam đến năm 2030. Nhu cầu nhân sự nhóm I có khả năng thiết kế mô hình AI, phân tích dữ liệu lớn và nghiên cứu dược phẩm/y sinh tăng trưởng 20–30%/năm."
+    },
+    "A": {
+      "code": "A",
+      "name_en": "Artistic",
+      "name_vi": "Nhóm Nghệ thuật - Sáng tạo (Artistic)",
+      "tagline": "Kiến tạo câu chuyện thương hiệu, trải nghiệm số và giá trị văn hóa - ngôn ngữ khác biệt.",
+      "summary": "Người thuộc nhóm Nghệ thuật (A) giàu trí tưởng tượng, nhạy cảm với cái đẹp, ngôn từ và cảm xúc con người. Bạn tỏa sáng khi được tự do đề xuất ý tưởng mới trong truyền thông đa phương tiện, marketing sáng tạo, biên phiên dịch, thiết kế trải nghiệm người dùng (UI/UX) hay sản xuất nội dung số.",
+      "strengths": [
+        "Tư duy sáng tạo, giàu ý tưởng mới và góc nhìn độc đáo",
+        "Năng lực ngôn ngữ, kể chuyện và truyền tải cảm xúc ấn tượng",
+        "Nhạy bén với thẩm mỹ, xu hướng truyền thông và văn hóa đại chúng",
+        "Linh hoạt thích ứng và kết hợp tốt công cụ AI sáng tạo hiện đại"
+      ],
+      "recommended_categories": [
+        "Ngôn ngữ & Truyền thông",
+        "Kinh tế & Quản trị",
+        "Sư phạm & Xã hội"
+      ],
+      "roadmap_steps": [
+        {
+          "stage": "Lớp 12 & Xét tuyển",
+          "title": "Phát huy lợi thế Ngữ văn - Ngoại ngữ và chứng chỉ quốc tế",
+          "actions": [
+            "Tập trung tổ hợp D01, D14, C00; đầu tư IELTS 6.5+ hoặc chứng chỉ tiếng Trung/Nhật/Hàn để tận dụng xét tuyển kết hợp.",
+            "Bắt đầu xây dựng blog, kênh nội dung hoặc portfolio thiết kế cá nhân ngay từ THPT."
+          ]
+        },
+        {
+          "stage": "Năm 1 - Năm 2 Đại học",
+          "title": "Kết hợp tư duy sáng tạo với công cụ truyền thông số",
+          "actions": [
+            "Thành thạo bộ công cụ thiết kế/biên tập (Figma, Adobe Creative Cloud), viết nội dung chuẩn thương hiệu và ứng dụng GenAI.",
+            "Tham gia CLB truyền thông, báo chí sinh viên hoặc làm cộng tác viên cho các dự án sự kiện, agency."
+          ]
+        },
+        {
+          "stage": "Năm 3 - Năm 4 Đại học",
+          "title": "Xây dựng portfolio thực chiến và tư duy dữ liệu truyền thông",
+          "actions": [
+            "Thực tập tại các creative agency, tòa soạn số, bộ phận Brand/PR hoặc công ty sản phẩm số (UI/UX).",
+            "Học cách đo lường hiệu quả chiến dịch bằng số liệu để kết hợp nghệ thuật với hiệu quả kinh doanh."
+          ]
+        },
+        {
+          "stage": "0 - 3 năm sau tốt nghiệp",
+          "title": "Phát triển thành Creative Strategist, Product Designer hoặc Chuyên gia Truyền thông",
+          "actions": [
+            "Mở rộng năng lực quản trị thương hiệu đa kênh, sản xuất nội dung xuyên biên giới hoặc chuyên gia bản địa hóa ngôn ngữ.",
+            "Xây dựng thương hiệu cá nhân mạnh mẽ để mở rộng cơ hội làm việc toàn cầu hoặc khởi nghiệp studio riêng."
+          ]
+        }
+      ],
+      "future_outlook_2030": "Kinh tế sáng tạo, thương mại điện tử và truyền thông đa nền tảng tại Việt Nam đang tăng trưởng vượt bậc. Đến năm 2030, người làm sáng tạo biết kết hợp bản sắc thẩm mỹ, năng lực đa ngôn ngữ với công cụ AI và phân tích hành vi người dùng sẽ có lợi thế vượt trội."
+    },
+    "S": {
+      "code": "S",
+      "name_en": "Social",
+      "name_vi": "Nhóm Xã hội - Giáo dục & Chăm sóc (Social)",
+      "tagline": "Kết nối con người, lan tỏa tri thức và chăm sóc sức khỏe thể chất lẫn tinh thần.",
+      "summary": "Người thuộc nhóm Xã hội (S) giàu lòng thấu cảm, giao tiếp ấm áp và tìm thấy ý nghĩa lớn nhất khi được giúp đỡ, giảng dạy, chữa trị hoặc phát triển con người. Bạn phù hợp với các môi trường đòi hỏi tinh thần phụng sự, tương tác nhóm chặt chẽ và trách nhiệm xã hội cao.",
+      "strengths": [
+        "Thấu cảm, lắng nghe sâu sắc và tạo dựng niềm tin tự nhiên",
+        "Kỹ năng sư phạm, trình bày mạch lạc và truyền cảm hứng",
+        "Làm việc nhóm hiệu quả, giải quyết xung đột khéo léo",
+        "Trách nhiệm cao với sức khỏe, giáo dục và phát triển cộng đồng"
+      ],
+      "recommended_categories": [
+        "Sư phạm & Xã hội",
+        "Y - Dược",
+        "Ngôn ngữ & Truyền thông",
+        "Luật & Hành chính"
+      ],
+      "roadmap_steps": [
+        {
+          "stage": "Lớp 12 & Xét tuyển",
+          "title": "Chọn hướng chuyên sâu: Giáo dục, Chăm sóc sức khỏe hay Tâm lý - Xã hội",
+          "actions": [
+            "Tận dụng chính sách hỗ trợ học phí và sinh hoạt phí của ngành Sư phạm (Nghị định 116) hoặc chuẩn bị tốt tổ hợp B00/C00/D01.",
+            "Tham gia các hoạt động tình nguyện, gia sư hoặc tư vấn đồng đẳng để kiểm chứng sự phù hợp thực tế."
+          ]
+        },
+        {
+          "stage": "Năm 1 - Năm 2 Đại học",
+          "title": "Rèn kỹ năng giao tiếp chuyên nghiệp và chuyên môn lõi",
+          "actions": [
+            "Phát triển kỹ năng giảng dạy hiện đại (EdTech), tham vấn tâm lý, chăm sóc bệnh nhân hoặc quản trị nhân sự.",
+            "Nâng cao năng lực tiếng Anh chuyên ngành để tiếp cận giáo trình và chuẩn mực nghề nghiệp quốc tế."
+          ]
+        },
+        {
+          "stage": "Năm 3 - Năm 4 Đại học",
+          "title": "Thực tập sư phạm, lâm sàng hoặc tổ chức phát triển con người",
+          "actions": [
+            "Tích lũy giờ thực hành thực tế tại trường học song ngữ/quốc tế, bệnh viện, trung tâm tâm lý hoặc phòng Nhân sự (HR).",
+            "Tham gia các khóa huấn luyện kỹ năng coaching, phương pháp dạy học tích cực hoặc chăm sóc sức khỏe cộng đồng."
+          ]
+        },
+        {
+          "stage": "0 - 3 năm sau tốt nghiệp",
+          "title": "Khẳng định uy tín chuyên môn và mở rộng tác động xã hội",
+          "actions": [
+            "Đảm nhận vai trò Giáo viên/Giảng viên, Bác sĩ/Điều dưỡng, Chuyên viên Tâm lý học đường, HRBP hoặc Chuyên viên Công tác xã hội.",
+            "Kết hợp chuyên môn con người với công nghệ giáo dục/y tế số để tăng giá trị nghề nghiệp bền vững."
+          ]
+        }
+      ],
+      "future_outlook_2030": "Đây là nhóm nghề ít bị AI thay thế nhất nhờ yếu tố cảm xúc, đạo đức nghề nghiệp và tương tác trực tiếp giữa người với người. Đến 2030, nhu cầu chăm sóc sức khỏe chất lượng cao, giáo dục STEM/song ngữ và sức khỏe tâm thần tại Việt Nam được dự báo tăng mạnh."
+    },
+    "E": {
+      "code": "E",
+      "name_en": "Enterprising",
+      "name_vi": "Nhóm Quản lý - Kinh doanh (Enterprising)",
+      "tagline": "Dẫn dắt chiến lược, thương lượng sắc bén và kiến tạo tăng trưởng trong nền kinh tế hội nhập.",
+      "summary": "Người thuộc nhóm Quản lý (E) năng động, quyết đoán, có tố chất lãnh đạo và nhạy bén với cơ hội thị trường. Bạn thích thuyết phục, đàm phán, tổ chức nguồn lực và đưa ra quyết định trong các lĩnh vực như kinh doanh quốc tế, marketing, tài chính doanh nghiệp, luật thương mại hay logistics toàn cầu.",
+      "strengths": [
+        "Tư duy chiến lược, nhạy bén với thị trường và cơ hội kinh doanh",
+        "Kỹ năng thuyết trình, đàm phán và truyền lửa cho đội nhóm",
+        "Chủ động chịu áp lực, định hướng kết quả rõ ràng",
+        "Khả năng kết nối mạng lưới đối tác và điều phối dự án đa phòng ban"
+      ],
+      "recommended_categories": [
+        "Kinh tế & Quản trị",
+        "Tài chính - Ngân hàng",
+        "Logistics & Chuỗi cung ứng",
+        "Luật & Hành chính"
+      ],
+      "roadmap_steps": [
+        {
+          "stage": "Lớp 12 & Xét tuyển",
+          "title": "Sở hữu tổ hợp điểm cao & chứng chỉ IELTS để vào các trường kinh tế top",
+          "actions": [
+            "Chuẩn bị mạnh khối A00, A01, D01 kết hợp IELTS 6.5+ (hoặc SAT) để tận dụng tối đa phương thức xét tuyển kết hợp.",
+            "Rèn luyện kỹ năng lãnh đạo qua CLB học sinh, dự án gây quỹ hoặc các cuộc thi giải case kinh doanh cho học sinh THPT."
+          ]
+        },
+        {
+          "stage": "Năm 1 - Năm 2 Đại học",
+          "title": "Xây nền tảng quản trị, tài chính và chinh chiến Business Case",
+          "actions": [
+            "Nắm vững Kinh tế vi mô/vĩ mô, Nguyên lý Marketing, Tài chính doanh nghiệp và phân tích dữ liệu kinh doanh (Excel, SQL, Power BI).",
+            "Tham gia các cuộc thi giải tình huống kinh doanh lớn (L'Oréal Brandstorm, Unilever Future Leaders, HSBC Business Case...)."
+          ]
+        },
+        {
+          "stage": "Năm 3 - Năm 4 Đại học",
+          "title": "Thực tập tập đoàn đa quốc gia & săn chương trình Management Trainee",
+          "actions": [
+            "Thực tập tại khối FMCG, Ngân hàng đầu tư, Thương mại điện tử, Tư vấn chiến lược hoặc Doanh nghiệp xuất nhập khẩu.",
+            "Hoàn thiện kỹ năng đàm phán tiếng Anh thương mại và hiểu biết pháp lý kinh doanh."
+          ]
+        },
+        {
+          "stage": "0 - 3 năm sau tốt nghiệp",
+          "title": "Bứt tốc lên vị trí Quản lý dự án, Phát triển kinh doanh hoặc Khởi nghiệp",
+          "actions": [
+            "Phát triển lộ trình Management Trainee, Brand/Product Manager, Business Development, Luật sư doanh nghiệp hoặc Quản trị chuỗi cung ứng.",
+            "Bổ sung kiến thức chuyển đổi số, AI trong vận hành doanh nghiệp và quản trị tài chính."
+          ]
+        }
+      ],
+      "future_outlook_2030": "Việt Nam tiếp tục là trung tâm sản xuất, xuất nhập khẩu và tiêu dùng số sôi động của Đông Nam Á. Đến 2030, các nhà quản trị trẻ giỏi dữ liệu, am hiểu thương mại xuyên biên giới, ESG và pháp lý quốc tế sẽ nắm giữ những vị trí thu nhập cao và thăng tiến nhanh."
+    },
+    "C": {
+      "code": "C",
+      "name_en": "Conventional",
+      "name_vi": "Nhóm Nghiệp vụ - Tổ chức & Hệ thống (Conventional)",
+      "tagline": "Chính xác, minh bạch, tối ưu hóa số liệu tài chính, pháp chế và quy trình vận hành.",
+      "summary": "Người thuộc nhóm Nghiệp vụ (C) có tư duy có cấu trúc, cẩn trọng, đáng tin cậy và đặc biệt giỏi làm việc với con số, quy định, hồ sơ và hệ thống quản trị. Bạn là trụ cột bảo đảm sự chính xác, tuân thủ và hiệu suất trong kế toán - kiểm toán, ngân hàng, phân tích nghiệp vụ (BA), pháp chế và quản trị chuỗi cung ứng.",
+      "strengths": [
+        "Cẩn thận, chuẩn xác và kiểm soát rủi ro, sai sót cực tốt",
+        "Tổ chức công việc khoa học, bám sát tiến độ và quy trình",
+        "Thành thạo xử lý số liệu, báo cáo tài chính và hệ thống thông tin quản lý",
+        "Tính liêm chính, trách nhiệm và kiên định trong công việc"
+      ],
+      "recommended_categories": [
+        "Tài chính - Ngân hàng",
+        "Luật & Hành chính",
+        "Logistics & Chuỗi cung ứng",
+        "Kinh tế & Quản trị"
+      ],
+      "roadmap_steps": [
+        {
+          "stage": "Lớp 12 & Xét tuyển",
+          "title": "Tập trung thế mạnh Toán - Anh và tổ hợp ổn định",
+          "actions": [
+            "Ôn chắc tổ hợp A00, A01, D01 (hoặc C00 nếu thiên về Luật & Hành chính) để đạt điểm số ổn định, ít rủi ro.",
+            "Tìm hiểu các ngành Kế toán - Kiểm toán, Tài chính - Ngân hàng, Hệ thống thông tin quản lý (MIS), Luật Kinh tế, Logistics."
+          ]
+        },
+        {
+          "stage": "Năm 1 - Năm 2 Đại học",
+          "title": "Làm chủ công cụ phân tích số liệu & chuẩn mực nghề nghiệp",
+          "actions": [
+            "Thành thạo Excel nâng cao, SQL, Power BI/Tableau và nắm chắc chuẩn mực kế toán (VAS/IFRS) hoặc hệ thống văn bản pháp luật.",
+            "Định hướng sớm các chứng chỉ quốc tế giá trị cao như ACCA, CPA, CFA Level 1, ICAEW hoặc chứng chỉ nghiệp vụ xuất nhập khẩu."
+          ]
+        },
+        {
+          "stage": "Năm 3 - Năm 4 Đại học",
+          "title": "Thực tập Big4, ngân hàng hoặc khối vận hành - pháp chế doanh nghiệp",
+          "actions": [
+            "Ứng tuyển thực tập tại Big4 kiểm toán (Deloitte, PwC, EY, KPMG), ngân hàng TMCP lớn, công ty logistics hoặc hãng luật uy tín.",
+            "Rèn kỹ năng tự động hóa báo cáo (Python/Power Query) để nâng gấp đôi năng suất xử lý dữ liệu."
+          ]
+        },
+        {
+          "stage": "0 - 3 năm sau tốt nghiệp",
+          "title": "Tiến tới Kiểm toán viên, Chuyên viên Phân tích Nghiệp vụ hoặc Quản trị Rủi ro",
+          "actions": [
+            "Phát triển lên Senior Auditor, Financial Controller, Business Analyst, Risk/Compliance Officer hoặc Điều phối Chuỗi cung ứng.",
+            "Kết hợp kiến thức nghiệp vụ chuẩn xác với phần mềm ERP (SAP/Oracle) và tự động hóa quy trình (RPA)."
+          ]
+        }
+      ],
+      "future_outlook_2030": "Dù các tác vụ nhập liệu thủ công đang được tự động hóa, nhu cầu nhân lực nhóm C ở trình độ kiểm soát rủi ro, kiểm toán công nghệ, tuân thủ pháp lý (Compliance), tài chính số và tối ưu chuỗi cung ứng thông minh tại Việt Nam lại ngày càng tăng mạnh đến 2030."
+    }
+  }
+}
