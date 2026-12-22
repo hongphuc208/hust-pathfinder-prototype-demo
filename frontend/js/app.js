@@ -1,37 +1,38 @@
 /**
- * HUST Pathfinder 2027 — Application Controller, State & Interactive Widgets
+ * HUST Pathfinder — Prototype v1 Application Controller, Hash Router & Global State
  */
 
 import { api } from './api.js';
+import { APP_CONFIG } from './config.js';
+import { ADMIN_MOCK_DATA, HUST_MENTORS, ROADMAP_DATA, extractShortCode } from './hust_proto_data.js';
+import { STARTER_PROMPTS, escapeHtml, fmtScore, getNowTimestampVi } from './utils.js';
 import {
-  STARTER_PROMPTS,
-  escapeHtml,
-  fmtScore,
-  getTierCode,
-} from './utils.js';
-import {
+  renderAdminImportModalBody,
+  renderAdminTab,
   renderAdvisorChatMessages,
   renderCareerTab,
+  renderCompareTab,
   renderConverterTab,
-  renderExploreTab,
+  renderCourseModalContent,
   renderMajorDrawerContent,
   renderPredictTab,
-  renderWishlistTab,
+  renderRoadmapTab,
 } from './views.js';
 
-const STORAGE_KEY = 'hust_pathfinder_state_v1';
+const VALID_TABS = new Set(['predict', 'converter', 'roadmap', 'compare', 'career', 'admin']);
 
 const state = {
   activeTab: 'predict',
   theme: 'light',
   profile: {
-    score: 25.5,
-    exam_block: 'A00',
+    score: APP_CONFIG.DEFAULT_SCORE,
+    exam_block: APP_CONFIG.DEFAULT_BLOCK,
     method: 'THPT',
-    raw_method_score: null,
   },
+  allHustMajors: [],
+
   predictFilters: {
-    region: '',
+    q: '',
     category: '',
     max_tuition: 0,
     tier: 'ALL',
@@ -40,49 +41,46 @@ const state = {
 
   converter: {
     method: 'THPT',
-    raw_score: 24.0,
-    exam_block: 'A00',
+    raw_score: 25.5,
+    exam_block: 'A01',
     region_code: 'KV1',
     policy_code: 'NONE',
     ielts_band: '',
     use_subjects: false,
-    subject_scores: [8.0, 8.0, 8.0],
+    subject_scores: [8.5, 8.5, 8.5],
   },
   converterResult: null,
 
-  careerSubTab: 'riasec',
+  roadmapMajor: APP_CONFIG.DEFAULT_ROADMAP_MAJOR,
+  roadmapCatFilter: 'ALL',
+
+  compareIds: [...APP_CONFIG.DEFAULT_COMPARE_CODES],
+  compareData: null,
+
+  careerSubTab: 'ai', // Default sub-tab per Spec 1.6 & P1.3
   careerStep: 0,
   careerQuestions: null,
   careerAnswers: {},
-  careerFilters: {
-    region: '',
-    max_tuition: '',
-  },
   careerResult: null,
-
-  wishlistIds: [],
-  wishlistData: null,
-
-  compareIds: [],
-  compareData: null,
-
-  exploreFilters: {
-    q: '',
-    region: '',
-    category: '',
-    exam_block: '',
-    type: '',
-    tier: '',
-    max_tuition: '',
-    sort_by: 'predicted_desc',
-    viewMode: 'universities',
-  },
-  exploreData: null,
-  expandedUnis: new Set(),
 
   advisorMessages: [],
   advisorFollowUps: [],
   floatingAdvisorOpen: false,
+
+  leadForm: {
+    fullName: '',
+    phone: '',
+    majorCode: 'IT1',
+    question: '',
+    consent: false,
+  },
+
+  adminLeads: [],
+  adminFilters: {
+    status: 'ALL',
+    q: '',
+  },
+  adminImportFileName: '',
 
   activeDrawerMajorId: null,
   activeDrawerDetail: null,
@@ -91,9 +89,7 @@ const state = {
     predict: false,
     converter: false,
     career: false,
-    wishlist: false,
     compare: false,
-    explore: false,
     advisor: false,
   },
   errors: {},
@@ -106,55 +102,101 @@ let searchDebounceTimer = null;
    ============================================================================ */
 function loadPersistedState() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return;
-    const saved = JSON.parse(raw);
-    if (saved.theme === 'dark' || saved.theme === 'light') state.theme = saved.theme;
-    if (saved.profile && typeof saved.profile.score === 'number') {
-      state.profile = { ...state.profile, ...saved.profile };
+    const raw = localStorage.getItem(APP_CONFIG.STATE_STORAGE_KEY);
+    if (raw) {
+      const saved = JSON.parse(raw);
+      if (saved.theme === 'dark' || saved.theme === 'light') state.theme = saved.theme;
+      if (saved.profile && typeof saved.profile.score === 'number') {
+        state.profile = { ...state.profile, ...saved.profile };
+      }
+      if (saved.converter) {
+        const safeMethod = saved.converter.method === 'TSA' ? 'TSA' : 'THPT';
+        state.converter = { ...state.converter, ...saved.converter, method: safeMethod };
+      }
+      if (saved.roadmapMajor && ROADMAP_DATA.majors[saved.roadmapMajor]) {
+        state.roadmapMajor = saved.roadmapMajor;
+      }
+      if (saved.careerAnswers && typeof saved.careerAnswers === 'object') {
+        state.careerAnswers = saved.careerAnswers;
+      }
+      if (saved.careerResult) state.careerResult = saved.careerResult;
     }
-    if (saved.converter) state.converter = { ...state.converter, ...saved.converter };
-    if (Array.isArray(saved.wishlistIds)) state.wishlistIds = saved.wishlistIds.slice(0, 20);
-    if (Array.isArray(saved.compareIds)) state.compareIds = saved.compareIds.slice(0, 3);
-    if (saved.careerAnswers && typeof saved.careerAnswers === 'object') {
-      state.careerAnswers = saved.careerAnswers;
+
+    const rawCompare = localStorage.getItem(APP_CONFIG.COMPARE_STORAGE_KEY);
+    if (rawCompare) {
+      const parsed = JSON.parse(rawCompare);
+      if (Array.isArray(parsed)) {
+        state.compareIds = parsed.slice(0, APP_CONFIG.MAX_COMPARE);
+      }
+    } else {
+      state.compareIds = [...APP_CONFIG.DEFAULT_COMPARE_CODES];
     }
-    if (saved.careerResult) state.careerResult = saved.careerResult;
+
+    const rawLeads = localStorage.getItem(APP_CONFIG.LEAD_STORAGE_KEY);
+    if (rawLeads) {
+      const parsed = JSON.parse(rawLeads);
+      if (Array.isArray(parsed) && parsed.length) {
+        state.adminLeads = parsed;
+      } else {
+        state.adminLeads = ADMIN_MOCK_DATA.initialLeads.map((l) => ({ ...l }));
+      }
+    } else {
+      state.adminLeads = ADMIN_MOCK_DATA.initialLeads.map((l) => ({ ...l }));
+    }
   } catch {
-    // Ignore corrupted storage
+    state.compareIds = [...APP_CONFIG.DEFAULT_COMPARE_CODES];
+    state.adminLeads = ADMIN_MOCK_DATA.initialLeads.map((l) => ({ ...l }));
   }
 }
 
 function savePersistedState() {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+    localStorage.setItem(APP_CONFIG.STATE_STORAGE_KEY, JSON.stringify({
       theme: state.theme,
       profile: state.profile,
       converter: state.converter,
-      wishlistIds: state.wishlistIds,
-      compareIds: state.compareIds,
+      roadmapMajor: state.roadmapMajor,
       careerAnswers: state.careerAnswers,
       careerResult: state.careerResult,
     }));
+    localStorage.setItem(APP_CONFIG.COMPARE_STORAGE_KEY, JSON.stringify(state.compareIds));
+    localStorage.setItem(APP_CONFIG.LEAD_STORAGE_KEY, JSON.stringify(state.adminLeads));
   } catch {
     // Ignore storage quota errors
   }
 }
 
-function showToast(message) {
+function saveLeadsOnly() {
+  try {
+    localStorage.setItem(APP_CONFIG.LEAD_STORAGE_KEY, JSON.stringify(state.adminLeads));
+  } catch {
+    // Ignore
+  }
+}
+
+function showToast(message, actionLink = null) {
   const stack = document.getElementById('toast-stack');
   if (!stack) return;
   const el = document.createElement('div');
   el.className = 'toast';
-  el.textContent = message;
+  el.innerHTML = escapeHtml(message);
+  if (actionLink?.label && actionLink?.tab) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.style.cssText = 'margin-left:8px;background:none;border:none;color:#fca5a5;font-weight:700;cursor:pointer;text-decoration:underline;padding:0;';
+    btn.textContent = actionLink.label;
+    btn.addEventListener('click', () => {
+      switchTab(actionLink.tab);
+      el.remove();
+    });
+    el.appendChild(btn);
+  }
   stack.appendChild(el);
-  setTimeout(() => {
-    el.remove();
-  }, 2800);
+  setTimeout(() => el.remove(), 3800);
 }
 
 /* ============================================================================
-   Theme & Persistent Header Chrome
+   Theme, Chrome, Floating Compare Bar & FAB Visibility (Issues #6, #7)
    ============================================================================ */
 function applyTheme() {
   document.documentElement.setAttribute('data-theme', state.theme);
@@ -171,10 +213,17 @@ function syncChrome() {
   if (pillText) {
     pillText.textContent = `${state.profile.exam_block} · ${fmtScore(state.profile.score)} đ`;
   }
-  const wlBadge = document.getElementById('wishlist-count-badge');
-  if (wlBadge) {
-    wlBadge.textContent = String(state.wishlistIds.length);
+
+  const pendingCount = state.adminLeads.filter((l) => l.status === 'Chờ xử lý').length;
+  const pendingBadge = document.getElementById('admin-pending-badge');
+  if (pendingBadge) {
+    pendingBadge.textContent = String(pendingCount);
+    pendingBadge.hidden = pendingCount === 0;
   }
+
+  const adminBtn = document.getElementById('global-admin-btn');
+  if (adminBtn) adminBtn.classList.toggle('active', state.activeTab === 'admin');
+
   const quickBlock = document.getElementById('quick-block-select');
   const quickScore = document.getElementById('quick-score-input');
   if (quickBlock) quickBlock.value = state.profile.exam_block;
@@ -182,7 +231,8 @@ function syncChrome() {
 
   const advisorCtx = document.getElementById('floating-advisor-ctx');
   if (advisorCtx) {
-    advisorCtx.textContent = `${state.profile.exam_block} · ${fmtScore(state.profile.score)} điểm · ${state.wishlistIds.length} NV`;
+    const holland = state.careerResult?.top_codes?.length ? state.careerResult.top_codes.join('-') : 'Chưa làm';
+    advisorCtx.textContent = `${state.profile.exam_block} · ${fmtScore(state.profile.score)} đ · Holland: ${holland}`;
   }
 
   document.querySelectorAll('[data-tab]').forEach((btn) => {
@@ -195,29 +245,112 @@ function syncChrome() {
     panel.hidden = !isActive;
     panel.classList.toggle('active', isActive);
   });
+
+  // Issue #7: Hide FAB on #admin or #career when AI sub-tab is active
+  const fabWrap = document.getElementById('floating-advisor');
+  if (fabWrap) {
+    const hideFab = state.activeTab === 'admin' || (state.activeTab === 'career' && state.careerSubTab === 'ai');
+    fabWrap.hidden = hideFab;
+    if (hideFab && state.floatingAdvisorOpen) {
+      state.floatingAdvisorOpen = false;
+      const fabDrawer = document.getElementById('floating-advisor-drawer');
+      const fabToggle = document.getElementById('floating-advisor-toggle');
+      if (fabDrawer) fabDrawer.hidden = true;
+      if (fabToggle) fabToggle.setAttribute('aria-expanded', 'false');
+    }
+  }
+
+  renderFloatingCompareBar();
+}
+
+function renderFloatingCompareBar() {
+  const bar = document.getElementById('floating-compare-bar');
+  if (!bar) return;
+  const shouldShow = state.compareIds.length >= 1 && state.activeTab !== 'compare' && state.activeTab !== 'admin';
+  bar.hidden = !shouldShow;
+  if (!shouldShow) return;
+
+  bar.innerHTML = `
+    <span class="compare-bar-text">Đang chọn so sánh: <strong>${escapeHtml(state.compareIds.join(', '))}</strong> (${state.compareIds.length}/${APP_CONFIG.MAX_COMPARE})</span>
+    <button type="button" class="compare-bar-clear" id="compare-bar-clear-btn">Xóa</button>
+    <button type="button" class="compare-bar-go" id="compare-bar-go-btn">So sánh ngay (${state.compareIds.length}/${APP_CONFIG.MAX_COMPARE}) →</button>
+  `;
+  bar.querySelector('#compare-bar-clear-btn')?.addEventListener('click', () => {
+    state.compareIds = [];
+    state.compareData = null;
+    savePersistedState();
+    syncChrome();
+    renderActiveTab();
+  });
+  bar.querySelector('#compare-bar-go-btn')?.addEventListener('click', () => {
+    switchTab('compare');
+  });
+}
+
+/* ============================================================================
+   Routing (with legacy redirects + scroll-to-top fix — Issue #2)
+   ============================================================================ */
+function resolveRouteFromHash() {
+  const raw = (window.location.hash || '').replace(/^#/, '').trim().toLowerCase();
+  if (raw === 'wishlist') {
+    window.location.replace('#compare');
+    return 'compare';
+  }
+  if (raw === 'explore') {
+    window.location.replace('#predict');
+    return 'predict';
+  }
+  if (VALID_TABS.has(raw)) return raw;
+  return 'predict';
+}
+
+function switchTab(tab) {
+  let target = tab;
+  if (target === 'wishlist') target = 'compare';
+  if (target === 'explore') target = 'predict';
+  if (!VALID_TABS.has(target)) target = 'predict';
+
+  state.activeTab = target;
+  if (window.location.hash !== `#${target}`) {
+    history.replaceState(null, '', `#${target}`);
+  }
+  syncChrome();
+  renderActiveTab();
+
+  // Issue #2: Always scroll cleanly to top when switching tabs
+  window.scrollTo({ top: 0, behavior: 'auto' });
+
+  if (target === 'predict' && !state.predictData) fetchPredict();
+  if (target === 'converter' && !state.converterResult) fetchConverter();
+  if (target === 'compare') fetchCompare();
+  if (target === 'career' && state.careerSubTab === 'holland') ensureCareerQuestions();
 }
 
 /* ============================================================================
    Data Fetchers
    ============================================================================ */
+async function loadAllHustMajors() {
+  try {
+    const res = await api.getUniversities({ student_score: state.profile.score });
+    state.allHustMajors = res.majors || [];
+  } catch {
+    state.allHustMajors = [];
+  }
+}
+
 async function fetchPredict() {
   state.loading.predict = true;
-  state.errors.predict = null;
   renderActiveTab();
   try {
-    const payload = {
+    state.predictData = await api.predict({
       score: Number(state.profile.score),
       exam_block: state.profile.exam_block,
-      region: state.predictFilters.region || null,
+      q: state.predictFilters.q || '',
       category: state.predictFilters.category || null,
       max_tuition: state.predictFilters.max_tuition > 0 ? Number(state.predictFilters.max_tuition) : null,
-      method: state.profile.method || 'THPT',
-      raw_method_score: state.profile.raw_method_score,
-      limit: 200,
-    };
-    state.predictData = await api.predict(payload);
+    });
   } catch (err) {
-    state.errors.predict = err.message || 'Không thể tải dữ liệu dự đoán 2027.';
+    state.errors.predict = err.message || 'Không thể tải danh sách ngành HUST.';
   } finally {
     state.loading.predict = false;
     renderActiveTab();
@@ -226,26 +359,43 @@ async function fetchPredict() {
 
 async function fetchConverter() {
   state.loading.converter = true;
-  state.errors.converter = null;
   renderActiveTab();
   try {
     const c = state.converter;
-    const body = {
-      method: c.method,
+    state.converterResult = await api.convertScore({
+      method: c.method === 'TSA' ? 'TSA' : 'THPT',
       raw_score: Number(c.raw_score),
       exam_block: c.exam_block,
       region_code: c.region_code,
       policy_code: c.policy_code,
       ielts_band: c.ielts_band ? Number(c.ielts_band) : null,
-      subject_scores: (c.use_subjects && (c.method === 'THPT' || c.method === 'HOC_BA'))
-        ? c.subject_scores.map(Number)
-        : null,
-    };
-    state.converterResult = await api.convertScore(body);
+      subject_scores: (c.use_subjects && c.method === 'THPT') ? c.subject_scores.map(Number) : null,
+    });
   } catch (err) {
-    state.errors.converter = err.message || 'Không thể quy đổi điểm.';
+    showToast(err.message || 'Không thể quy đổi điểm.');
   } finally {
     state.loading.converter = false;
+    renderActiveTab();
+  }
+}
+
+async function fetchCompare() {
+  if (!state.compareIds.length) {
+    state.compareData = { years: APP_CONFIG.DATA_YEARS, majors: [] };
+    renderActiveTab();
+    return;
+  }
+  state.loading.compare = true;
+  try {
+    state.compareData = await api.compareMajors({
+      major_ids: state.compareIds,
+      score: state.profile.score,
+      exam_block: state.profile.exam_block,
+    });
+  } catch {
+    state.compareData = { years: APP_CONFIG.DATA_YEARS, majors: [] };
+  } finally {
+    state.loading.compare = false;
     renderActiveTab();
   }
 }
@@ -256,369 +406,223 @@ async function ensureCareerQuestions() {
     state.careerQuestions = await api.getCareerQuestions();
     renderActiveTab();
   } catch (err) {
-    state.errors.career = err.message;
-    renderActiveTab();
+    showToast(err.message || 'Không tải được bộ câu hỏi Holland.');
   }
 }
 
 async function submitCareerAssessment() {
-  const questions = state.careerQuestions?.questions || [];
-  if (!questions.length) return;
-
-  // Fill any unanswered items with neutral 3 so user isn't blocked if they submit early
-  const completed = {};
-  questions.forEach((q) => {
-    completed[q.id] = Number(state.careerAnswers[q.id] || 3);
-  });
-  state.careerAnswers = completed;
-
-  state.loading.career = true;
-  state.errors.career = null;
-  renderActiveTab();
   try {
     state.careerResult = await api.assessCareer({
-      answers: completed,
-      score: Number(state.profile.score),
+      answers: state.careerAnswers,
+      score: state.profile.score,
       exam_block: state.profile.exam_block,
-      region: state.careerFilters.region || null,
-      max_tuition: state.careerFilters.max_tuition ? Number(state.careerFilters.max_tuition) : null,
     });
     savePersistedState();
-    showToast(`Hoàn tất phân tích Holland: ${(state.careerResult.top_codes || []).join(' - ')}`);
+    syncChrome();
+    renderActiveTab();
+    showToast(`Hoàn thành! Mã Holland nổi trội: ${(state.careerResult.top_codes || []).join('-')}`);
   } catch (err) {
-    state.errors.career = err.message || 'Không thể phân tích trắc nghiệm Holland.';
-  } finally {
-    state.loading.career = false;
-    renderActiveTab();
-  }
-}
-
-async function fetchWishlist() {
-  if (!state.wishlistIds.length) {
-    state.wishlistData = null;
-    renderActiveTab();
-    return;
-  }
-  state.loading.wishlist = true;
-  state.errors.wishlist = null;
-  renderActiveTab();
-  try {
-    state.wishlistData = await api.optimizeWishlist({
-      score: Number(state.profile.score),
-      exam_block: state.profile.exam_block,
-      major_ids: state.wishlistIds,
-    });
-  } catch (err) {
-    state.errors.wishlist = err.message || 'Không thể tối ưu nguyện vọng.';
-  } finally {
-    state.loading.wishlist = false;
-    renderActiveTab();
-  }
-}
-
-async function fetchCompare() {
-  if (state.compareIds.length < 2) {
-    state.compareData = null;
-    renderActiveTab();
-    return;
-  }
-  state.loading.compare = true;
-  try {
-    state.compareData = await api.compareMajors({
-      major_ids: state.compareIds,
-      score: Number(state.profile.score),
-      exam_block: state.profile.exam_block,
-    });
-  } catch (err) {
-    showToast(err.message || 'Không thể so sánh ngành.');
-  } finally {
-    state.loading.compare = false;
-    renderActiveTab();
-  }
-}
-
-async function fetchExplore() {
-  state.loading.explore = true;
-  state.errors.explore = null;
-  try {
-    const f = state.exploreFilters;
-    state.exploreData = await api.getUniversities({
-      q: f.q.trim() || null,
-      region: f.region || null,
-      category: f.category || null,
-      exam_block: f.exam_block || null,
-      type: f.type || null,
-      tier: f.tier || null,
-      max_tuition: f.max_tuition ? Number(f.max_tuition) : null,
-      sort_by: f.sort_by || 'predicted_desc',
-      student_score: Number(state.profile.score),
-    });
-    // Auto-expand first university when searching
-    if (f.q.trim() && state.exploreData?.universities?.length) {
-      state.expandedUnis.add(state.exploreData.universities[0].id);
-    }
-  } catch (err) {
-    state.errors.explore = err.message || 'Không thể tra cứu danh sách trường.';
-  } finally {
-    state.loading.explore = false;
-    renderExplorePreservingFocus();
-  }
-}
-
-function renderExplorePreservingFocus() {
-  const activeEl = document.activeElement;
-  const wasSearchFocused = activeEl && activeEl.id === 'explore-search-input';
-  const selStart = wasSearchFocused ? activeEl.selectionStart : null;
-  const selEnd = wasSearchFocused ? activeEl.selectionEnd : null;
-
-  renderActiveTab();
-
-  if (wasSearchFocused) {
-    const nextInput = document.getElementById('explore-search-input');
-    if (nextInput) {
-      nextInput.focus();
-      if (selStart !== null && selEnd !== null) {
-        nextInput.setSelectionRange(selStart, selEnd);
-      }
-    }
+    showToast(err.message || 'Không thể chấm kết quả hướng nghiệp.');
   }
 }
 
 /* ============================================================================
-   Major Detail Drawer & Floating AI Advisor
+   Compare, Drawer, Course Modal, Admin Import Modal & AI Advisor
    ============================================================================ */
+function toggleCompare(shortCodeOrId) {
+  const code = String(shortCodeOrId || '').replace(/^BKA-/, '');
+  const idx = state.compareIds.indexOf(code);
+  if (idx >= 0) {
+    state.compareIds.splice(idx, 1);
+    showToast(`Đã gỡ ${code} khỏi danh sách so sánh`);
+  } else {
+    if (state.compareIds.length >= APP_CONFIG.MAX_COMPARE) {
+      showToast(`Tối đa so sánh ${APP_CONFIG.MAX_COMPARE} ngành HUST cùng lúc.`);
+      return;
+    }
+    state.compareIds.push(code);
+    showToast(`Đã thêm ${code} vào so sánh (${state.compareIds.length}/${APP_CONFIG.MAX_COMPARE})`, {
+      label: 'Xem bảng →',
+      tab: 'compare',
+    });
+  }
+  savePersistedState();
+  syncChrome();
+  if (state.activeTab === 'compare') fetchCompare();
+  else {
+    renderActiveTab();
+    if (state.activeDrawerDetail) {
+      const body = document.getElementById('major-drawer-body');
+      if (body) body.innerHTML = renderMajorDrawerContent(state.activeDrawerDetail, state);
+    }
+  }
+}
+
 async function openMajorDrawer(majorId) {
-  state.activeDrawerMajorId = majorId;
-  state.activeDrawerDetail = null;
   const backdrop = document.getElementById('major-drawer-backdrop');
   const drawer = document.getElementById('major-drawer');
-  const title = document.getElementById('major-drawer-title');
-  const uni = document.getElementById('major-drawer-uni');
-  const body = document.getElementById('major-drawer-body');
+  const uniEl = document.getElementById('major-drawer-uni');
+  const titleEl = document.getElementById('major-drawer-title');
+  const bodyEl = document.getElementById('major-drawer-body');
+  if (!drawer || !backdrop || !bodyEl) return;
 
-  if (!drawer || !backdrop || !body) return;
   backdrop.hidden = false;
   drawer.hidden = false;
-  title.textContent = 'Đang tải chi tiết ngành...';
-  uni.textContent = '';
-  body.innerHTML = '<div class="loading-box">Đang tải dữ liệu lịch sử 2022–2026 &amp; dự đoán 2027...</div>';
+  bodyEl.innerHTML = '<div class="sub-well">Đang tải chi tiết ngành HUST...</div>';
 
   try {
     const detail = await api.getMajorDetail(majorId, {
-      student_score: Number(state.profile.score),
+      student_score: state.profile.score,
       exam_block: state.profile.exam_block,
     });
+    state.activeDrawerMajorId = detail.major_id;
     state.activeDrawerDetail = detail;
-    const m = detail.major || detail;
-    const u = detail.university || {};
-    uni.textContent = `${u.code || m.university_code || ''} · ${u.name || m.university_name || ''}`;
-    title.textContent = m.major_name || m.name || majorId;
-    body.innerHTML = renderMajorDrawerContent(detail, state);
+    if (uniEl) uniEl.textContent = 'Đại học Bách khoa Hà Nội (BKA / HUST)';
+    if (titleEl) titleEl.textContent = detail.major_name;
+    bodyEl.innerHTML = renderMajorDrawerContent(detail, state);
   } catch (err) {
-    body.innerHTML = `<div class="warning-banner">${escapeHtml(err.message)}</div>`;
+    bodyEl.innerHTML = `<div class="warning-banner">${escapeHtml(err.message)}</div>`;
   }
 }
 
 function closeMajorDrawer() {
-  state.activeDrawerMajorId = null;
-  state.activeDrawerDetail = null;
   const backdrop = document.getElementById('major-drawer-backdrop');
   const drawer = document.getElementById('major-drawer');
   if (backdrop) backdrop.hidden = true;
   if (drawer) drawer.hidden = true;
+  state.activeDrawerMajorId = null;
+  state.activeDrawerDetail = null;
 }
 
-function refreshOpenDrawer() {
-  if (!state.activeDrawerDetail) return;
-  const body = document.getElementById('major-drawer-body');
-  if (body) body.innerHTML = renderMajorDrawerContent(state.activeDrawerDetail, state);
+function openCourseModal(majorCode, semNum, courseCode) {
+  const major = ROADMAP_DATA.majors[majorCode];
+  if (!major) return;
+  const sem = major.semesters.find((s) => Number(s.semester) === Number(semNum));
+  const course = sem?.courses.find((c) => c.code === courseCode);
+  if (!course) return;
+
+  const backdrop = document.getElementById('course-modal-backdrop');
+  const modal = document.getElementById('course-modal');
+  const meta = document.getElementById('course-modal-meta');
+  const title = document.getElementById('course-modal-title');
+  const body = document.getElementById('course-modal-body');
+  if (!modal || !backdrop || !body) return;
+
+  if (meta) meta.textContent = `${course.code} · ${major.code} (${major.name})`;
+  if (title) title.textContent = course.name;
+  body.innerHTML = renderCourseModalContent(course, major, sem.title);
+  backdrop.hidden = false;
+  modal.hidden = false;
 }
 
-function renderFloatingAdvisor() {
-  const msgContainer = document.getElementById('floating-advisor-messages');
-  const promptContainer = document.getElementById('floating-advisor-prompts');
-  if (msgContainer) {
-    msgContainer.innerHTML = renderAdvisorChatMessages(state.advisorMessages, state);
-    msgContainer.scrollTop = msgContainer.scrollHeight;
-  }
-  if (promptContainer) {
-    const prompts = state.advisorFollowUps.length ? state.advisorFollowUps : STARTER_PROMPTS.slice(0, 3);
-    promptContainer.innerHTML = prompts.map((p) => `
-      <button type="button" class="prompt-chip" data-advisor-prompt="${escapeHtml(p)}">${escapeHtml(p)}</button>
-    `).join('');
-  }
+function closeCourseModal() {
+  const backdrop = document.getElementById('course-modal-backdrop');
+  const modal = document.getElementById('course-modal');
+  if (backdrop) backdrop.hidden = true;
+  if (modal) modal.hidden = true;
 }
 
-async function sendAdvisorMessage(text) {
-  const clean = text.trim();
-  if (!clean || state.loading.advisor) return;
+function openAdminImportModal() {
+  const backdrop = document.getElementById('admin-import-backdrop');
+  const modal = document.getElementById('admin-import-modal');
+  const body = document.getElementById('admin-import-body');
+  if (!modal || !backdrop || !body) return;
 
-  state.advisorMessages.push({ role: 'user', text: clean });
+  body.innerHTML = renderAdminImportModalBody(state.adminImportFileName);
+  bindAdminImportModalEvents();
+  backdrop.hidden = false;
+  modal.hidden = false;
+}
+
+function closeAdminImportModal() {
+  const backdrop = document.getElementById('admin-import-backdrop');
+  const modal = document.getElementById('admin-import-modal');
+  if (backdrop) backdrop.hidden = true;
+  if (modal) modal.hidden = true;
+}
+
+function bindAdminImportModalEvents() {
+  const body = document.getElementById('admin-import-body');
+  if (!body) return;
+
+  body.querySelector('#admin-import-file')?.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    state.adminImportFileName = file.name;
+    body.innerHTML = renderAdminImportModalBody(state.adminImportFileName);
+    bindAdminImportModalEvents();
+  });
+
+  body.querySelector('#admin-use-sample-file')?.addEventListener('click', () => {
+    state.adminImportFileName = 'diem_chuan_hust_2026.csv';
+    body.innerHTML = renderAdminImportModalBody(state.adminImportFileName);
+    bindAdminImportModalEvents();
+  });
+
+  body.querySelector('#admin-confirm-import-btn')?.addEventListener('click', () => {
+    const name = state.adminImportFileName || 'diem_chuan_hust_2026.csv';
+    state.adminImportFileName = '';
+    closeAdminImportModal();
+    showToast(`Đã mô phỏng nhập dữ liệu thành công từ "${name}" (Prototype v1).`);
+  });
+}
+
+async function sendAdvisorMessage(rawText) {
+  const text = String(rawText || '').trim();
+  if (!text) return;
+
+  state.advisorMessages.push({ role: 'user', text });
+  // Prefill C44 lead form question automatically with user's latest chat question
+  state.leadForm.question = text;
   state.loading.advisor = true;
   renderFloatingAdvisor();
-  if (state.activeTab === 'career' && state.careerSubTab === 'advisor') {
-    renderActiveTab();
-  }
+  if (state.activeTab === 'career' && state.careerSubTab === 'ai') renderActiveTab();
 
   try {
     const res = await api.chatAdvisor({
-      message: clean,
+      message: text,
       context: {
-        score: Number(state.profile.score),
+        score: state.profile.score,
         exam_block: state.profile.exam_block,
-        region: state.predictFilters.region || null,
-        max_tuition: state.predictFilters.max_tuition > 0 ? Number(state.predictFilters.max_tuition) : null,
         top_holland_codes: state.careerResult?.top_codes || [],
-        wishlist_ids: state.wishlistIds,
       },
     });
     state.advisorMessages.push({
-      role: 'ai',
-      text: res.reply_markdown || 'Cố vấn AI HUST Pathfinder đã tiếp nhận câu hỏi của bạn.',
+      role: 'assistant',
+      text: res.reply_markdown,
       referenced_majors: res.referenced_majors || [],
     });
-    if (Array.isArray(res.follow_up_prompts) && res.follow_up_prompts.length) {
-      state.advisorFollowUps = res.follow_up_prompts;
-    }
+    state.advisorFollowUps = res.follow_up_prompts || [];
   } catch (err) {
     state.advisorMessages.push({
-      role: 'ai',
-      text: `Xin lỗi, hiện không thể kết nối tới Cố vấn AI: ${err.message}`,
-      referenced_majors: [],
+      role: 'assistant',
+      text: `Không thể kết nối cố vấn AI: ${err.message}`,
     });
   } finally {
     state.loading.advisor = false;
     renderFloatingAdvisor();
-    if (state.activeTab === 'career' && state.careerSubTab === 'advisor') {
+    if (state.activeTab === 'career' && state.careerSubTab === 'ai') {
       renderActiveTab();
-      const box = document.getElementById('tab-advisor-messages');
+      const box = document.getElementById('inline-advisor-messages');
       if (box) box.scrollTop = box.scrollHeight;
     }
+    const fabBox = document.getElementById('floating-advisor-messages');
+    if (fabBox) fabBox.scrollTop = fabBox.scrollHeight;
+  }
+}
+
+function renderFloatingAdvisor() {
+  const msgEl = document.getElementById('floating-advisor-messages');
+  const promptEl = document.getElementById('floating-advisor-prompts');
+  if (msgEl) msgEl.innerHTML = renderAdvisorChatMessages(state.advisorMessages);
+  if (promptEl) {
+    const prompts = state.advisorFollowUps.length ? state.advisorFollowUps : STARTER_PROMPTS;
+    promptEl.innerHTML = prompts.slice(0, 3).map((p) => `<button type="button" class="prompt-chip" data-advisor-prompt="${escapeHtml(p)}">${escapeHtml(p)}</button>`).join('');
   }
 }
 
 /* ============================================================================
-   Wishlist, Compare & Tab Switching Actions
-   ============================================================================ */
-function toggleWishlist(majorId) {
-  const idx = state.wishlistIds.indexOf(majorId);
-  if (idx >= 0) {
-    state.wishlistIds.splice(idx, 1);
-    showToast('Đã xóa khỏi danh sách Nguyện vọng');
-  } else {
-    state.wishlistIds.push(majorId);
-    showToast(`Đã thêm vào Nguyện vọng (NV${state.wishlistIds.length})`);
-  }
-  savePersistedState();
-  syncChrome();
-  renderFloatingAdvisor();
-  refreshOpenDrawer();
-  if (state.activeTab === 'wishlist') {
-    fetchWishlist();
-  } else {
-    renderActiveTab();
-  }
-}
-
-function toggleCompare(majorId) {
-  const idx = state.compareIds.indexOf(majorId);
-  if (idx >= 0) {
-    state.compareIds.splice(idx, 1);
-    showToast(`Đã bỏ khỏi danh sách So sánh (${state.compareIds.length}/3)`);
-  } else {
-    if (state.compareIds.length >= 3) {
-      showToast('Chỉ so sánh tối đa 3 ngành cùng lúc — hãy bỏ bớt 1 ngành');
-      return;
-    }
-    state.compareIds.push(majorId);
-    showToast(`Đã thêm vào So sánh (${state.compareIds.length}/3)`);
-  }
-  savePersistedState();
-  refreshOpenDrawer();
-  if (state.activeTab === 'wishlist') {
-    fetchCompare();
-  } else {
-    renderActiveTab();
-  }
-}
-
-async function seedSampleWishlist() {
-  if (!state.predictData?.predictions?.length) {
-    await fetchPredict();
-  }
-  const preds = state.predictData?.predictions || [];
-  if (!preds.length) {
-    showToast('Không có đủ dữ liệu để tạo bộ nguyện vọng mẫu.');
-    return;
-  }
-  const reaches = preds.filter((p) => getTierCode(p) === 'LOW').slice(0, 1);
-  const matches = preds.filter((p) => getTierCode(p) === 'MID').slice(0, 2);
-  const safes = preds.filter((p) => getTierCode(p) === 'HIGH').slice(0, 2);
-  let picked = [...reaches, ...matches, ...safes].map((p) => p.major_id);
-  if (picked.length < 5) {
-    for (const p of preds) {
-      if (!picked.includes(p.major_id)) picked.push(p.major_id);
-      if (picked.length >= 5) break;
-    }
-  }
-  state.wishlistIds = picked;
-  savePersistedState();
-  syncChrome();
-  showToast(`Đã tạo nhanh bộ ${picked.length} nguyện vọng mẫu theo mức điểm ${fmtScore(state.profile.score)}`);
-  switchTab('wishlist');
-}
-
-async function seedSampleCompare() {
-  if (!state.predictData?.predictions?.length) {
-    await fetchPredict();
-  }
-  const preds = state.predictData?.predictions || [];
-  const sample = preds.slice(0, 3).map((p) => p.major_id);
-  if (sample.length >= 2) {
-    state.compareIds = sample;
-    savePersistedState();
-    await fetchCompare();
-  }
-}
-
-function updateStudentProfile({ score, exam_block, method = 'THPT', raw_method_score = null }) {
-  const clamped = Math.max(10, Math.min(30, Number(score)));
-  state.profile.score = Number(clamped.toFixed(2));
-  if (exam_block) state.profile.exam_block = exam_block;
-  state.profile.method = method;
-  state.profile.raw_method_score = raw_method_score;
-  savePersistedState();
-  syncChrome();
-}
-
-function switchTab(tab) {
-  const validTabs = ['predict', 'converter', 'career', 'wishlist', 'explore'];
-  if (!validTabs.includes(tab)) return;
-  state.activeTab = tab;
-  if (window.location.hash !== `#${tab}`) {
-    history.replaceState(null, '', `#${tab}`);
-  }
-  syncChrome();
-  renderActiveTab();
-
-  if (tab === 'predict' && !state.predictData) fetchPredict();
-  if (tab === 'converter' && !state.converterResult) fetchConverter();
-  if (tab === 'career') {
-    ensureCareerQuestions();
-    if (state.careerSubTab === 'advisor') {
-      const box = document.getElementById('tab-advisor-messages');
-      if (box) box.scrollTop = box.scrollHeight;
-    }
-  }
-  if (tab === 'wishlist') {
-    if (state.wishlistIds.length) fetchWishlist();
-    if (state.compareIds.length >= 2) fetchCompare();
-  }
-  if (tab === 'explore' && !state.exploreData) fetchExplore();
-}
-
-/* ============================================================================
-   Tab Rendering & Per-Tab Event Binding
+   Tab Rendering & Event Binding
    ============================================================================ */
 function renderActiveTab() {
   const panel = document.getElementById(`panel-${state.activeTab}`);
@@ -630,347 +634,366 @@ function renderActiveTab() {
   } else if (state.activeTab === 'converter') {
     panel.innerHTML = renderConverterTab(state);
     bindConverterEvents(panel);
+  } else if (state.activeTab === 'roadmap') {
+    panel.innerHTML = renderRoadmapTab(state);
+    bindRoadmapEvents(panel);
+  } else if (state.activeTab === 'compare') {
+    panel.innerHTML = renderCompareTab(state);
+    bindCompareEvents(panel);
   } else if (state.activeTab === 'career') {
     panel.innerHTML = renderCareerTab(state);
     bindCareerEvents(panel);
-  } else if (state.activeTab === 'wishlist') {
-    panel.innerHTML = renderWishlistTab(state);
-    bindWishlistEvents(panel);
-  } else if (state.activeTab === 'explore') {
-    panel.innerHTML = renderExploreTab(state);
-    bindExploreEvents(panel);
+  } else if (state.activeTab === 'admin') {
+    panel.innerHTML = renderAdminTab(state);
+    bindAdminEvents(panel);
   }
 }
 
 function bindPredictEvents(panel) {
   const form = panel.querySelector('#predict-form');
-  const range = panel.querySelector('#pred-tuition-range');
-  const rangeLabel = panel.querySelector('#pred-tuition-label');
-  if (range && rangeLabel) {
-    range.addEventListener('input', () => {
-      const v = Number(range.value);
-      rangeLabel.textContent = v > 0 ? `${v} tr/năm` : 'Không giới hạn';
-    });
-  }
-  if (form) {
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const score = Number(panel.querySelector('#pred-score-input').value);
-      const block = panel.querySelector('#pred-block-select').value;
-      state.predictFilters.region = panel.querySelector('#pred-region-select').value;
-      state.predictFilters.category = panel.querySelector('#pred-category-select').value;
-      state.predictFilters.max_tuition = Number(panel.querySelector('#pred-tuition-range').value || 0);
-      updateStudentProfile({ score, exam_block: block });
+  const searchInp = panel.querySelector('#pred-search-input');
+  const blockSel = panel.querySelector('#pred-block-select');
+  const scoreInp = panel.querySelector('#pred-score-input');
+  const catSel = panel.querySelector('#pred-category-select');
+  const tuitionRange = panel.querySelector('#pred-tuition-range');
+  const tuitionLabel = panel.querySelector('#pred-tuition-label');
+
+  const validateAndApply = () => {
+    const val = Number(scoreInp?.value);
+    if (Number.isNaN(val) || val < 10 || val > 30) {
+      state.errors.predict = 'Vui lòng nhập điểm trong khoảng 10.00 đến 30.00.';
+      const errEl = panel.querySelector('#pred-score-error');
+      if (errEl) {
+        errEl.textContent = state.errors.predict;
+        errEl.hidden = false;
+      }
+      return;
+    }
+    state.errors.predict = null;
+    state.profile.score = Math.round(val * 100) / 100;
+    if (blockSel) state.profile.exam_block = blockSel.value;
+    if (catSel) state.predictFilters.category = catSel.value;
+    if (tuitionRange) state.predictFilters.max_tuition = Number(tuitionRange.value);
+    if (searchInp) state.predictFilters.q = searchInp.value;
+    savePersistedState();
+    syncChrome();
+    fetchPredict();
+  };
+
+  form?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    validateAndApply();
+  });
+
+  searchInp?.addEventListener('input', () => {
+    state.predictFilters.q = searchInp.value;
+    clearTimeout(searchDebounceTimer);
+    searchDebounceTimer = setTimeout(() => {
       fetchPredict();
-    });
-  }
-  panel.querySelectorAll('[data-pred-tier]').forEach((btn) => {
+    }, 180);
+  });
+
+  blockSel?.addEventListener('change', validateAndApply);
+  catSel?.addEventListener('change', validateAndApply);
+  tuitionRange?.addEventListener('input', () => {
+    const v = Number(tuitionRange.value);
+    if (tuitionLabel) tuitionLabel.textContent = v > 0 ? `${v} tr/năm` : 'Không giới hạn';
+  });
+  tuitionRange?.addEventListener('change', validateAndApply);
+
+  const doReset = () => {
+    state.errors.predict = null;
+    state.predictFilters = { q: '', category: '', max_tuition: 0, tier: 'ALL' };
+    fetchPredict();
+  };
+  panel.querySelector('#pred-reset-btn')?.addEventListener('click', doReset);
+  panel.querySelector('#pred-empty-reset-btn')?.addEventListener('click', doReset);
+
+  panel.querySelectorAll('[data-tier-filter]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      state.predictFilters.tier = btn.dataset.predTier;
+      state.predictFilters.tier = btn.dataset.tierFilter;
       renderActiveTab();
     });
   });
-  const resetBtn = panel.querySelector('[data-action="reset-predict-filters"]');
-  if (resetBtn) {
-    resetBtn.addEventListener('click', () => {
-      state.predictFilters = { region: '', category: '', max_tuition: 0, tier: 'ALL' };
-      fetchPredict();
-    });
-  }
 }
 
 function bindConverterEvents(panel) {
   panel.querySelectorAll('[data-conv-method]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const method = btn.dataset.convMethod;
-      state.converter.method = method;
-      const defaults = { THPT: 24.0, HSA: 100, 'V-ACT': 850, TSA: 72, HOC_BA: 27.0 };
-      state.converter.raw_score = defaults[method] ?? 24.0;
-      if (method !== 'THPT' && method !== 'HOC_BA') state.converter.use_subjects = false;
+      const m = btn.dataset.convMethod;
+      state.converter.method = m;
+      state.converter.raw_score = m === 'TSA' ? 75.0 : state.profile.score;
       savePersistedState();
       fetchConverter();
     });
   });
 
-  const useSubj = panel.querySelector('#conv-use-subjects');
-  if (useSubj) {
-    useSubj.addEventListener('change', () => {
-      state.converter.use_subjects = useSubj.checked;
-      if (useSubj.checked) {
-        const sum = state.converter.subject_scores.reduce((a, b) => a + Number(b || 0), 0);
-        state.converter.raw_score = Number(sum.toFixed(2));
-      }
-      renderActiveTab();
-    });
-  }
+  panel.querySelector('#conv-block-select')?.addEventListener('change', (e) => {
+    state.converter.exam_block = e.target.value;
+    savePersistedState();
+    fetchConverter();
+  });
+  panel.querySelector('#conv-ielts-select')?.addEventListener('change', (e) => {
+    state.converter.ielts_band = e.target.value;
+    savePersistedState();
+    fetchConverter();
+  });
+  panel.querySelector('#conv-use-subjects')?.addEventListener('change', (e) => {
+    state.converter.use_subjects = e.target.checked;
+    savePersistedState();
+    renderActiveTab();
+  });
+  panel.querySelector('#conv-region-select')?.addEventListener('change', (e) => {
+    state.converter.region_code = e.target.value;
+    savePersistedState();
+    fetchConverter();
+  });
+  panel.querySelector('#conv-policy-select')?.addEventListener('change', (e) => {
+    state.converter.policy_code = e.target.value;
+    savePersistedState();
+    fetchConverter();
+  });
 
-  panel.querySelectorAll('.conv-subj-input').forEach((inp) => {
-    inp.addEventListener('input', () => {
-      const idx = Number(inp.dataset.subjIdx);
-      state.converter.subject_scores[idx] = Number(inp.value || 0);
-      const sum = state.converter.subject_scores.reduce((a, b) => a + Number(b || 0), 0);
-      state.converter.raw_score = Number(Math.min(30, sum).toFixed(2));
+  panel.querySelector('#converter-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (state.converter.use_subjects && state.converter.method === 'THPT') {
+      const subs = [0, 1, 2].map((i) => Number(panel.querySelector(`[data-subject-idx="${i}"]`)?.value ?? 8));
+      state.converter.subject_scores = subs;
+      state.converter.raw_score = subs[0] + subs[1] + subs[2];
+    } else {
       const rawInp = panel.querySelector('#conv-raw-score');
-      if (rawInp) rawInp.value = String(state.converter.raw_score);
+      if (rawInp) state.converter.raw_score = Number(rawInp.value);
+    }
+    savePersistedState();
+    fetchConverter();
+  });
+
+  panel.querySelector('#conv-apply-predict-btn')?.addEventListener('click', () => {
+    if (!state.converterResult) return;
+    state.profile.score = Number(state.converterResult.final_score);
+    state.profile.exam_block = state.converterResult.exam_block;
+    state.predictData = null;
+    savePersistedState();
+    showToast(`Đã áp dụng ${fmtScore(state.profile.score)} đ (${state.profile.exam_block}) sang Gợi ý ngành HUST!`);
+    switchTab('predict');
+  });
+}
+
+function bindRoadmapEvents(panel) {
+  panel.querySelectorAll('[data-roadmap-major]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.roadmapMajor = btn.dataset.roadmapMajor;
+      savePersistedState();
+      renderActiveTab();
     });
   });
 
-  const blockSel = panel.querySelector('#conv-block');
-  if (blockSel) {
-    blockSel.addEventListener('change', () => {
-      state.converter.exam_block = blockSel.value;
+  panel.querySelectorAll('[data-roadmap-cat]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.roadmapCatFilter = btn.dataset.roadmapCat;
       renderActiveTab();
     });
-  }
+  });
 
-  const form = panel.querySelector('#converter-form');
-  if (form) {
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      state.converter.exam_block = panel.querySelector('#conv-block').value;
-      state.converter.raw_score = Number(panel.querySelector('#conv-raw-score').value);
-      state.converter.region_code = panel.querySelector('#conv-region').value;
-      state.converter.policy_code = panel.querySelector('#conv-policy').value;
-      state.converter.ielts_band = panel.querySelector('#conv-ielts').value;
+  panel.querySelectorAll('[data-course-code]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      openCourseModal(btn.dataset.courseMajor, btn.dataset.courseSem, btn.dataset.courseCode);
+    });
+  });
+}
+
+function bindCompareEvents(panel) {
+  panel.querySelectorAll('[data-remove-compare]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const code = btn.dataset.removeCompare;
+      state.compareIds = state.compareIds.filter((c) => c !== code);
       savePersistedState();
-      fetchConverter();
+      syncChrome();
+      fetchCompare();
     });
-  }
+  });
 
-  const applyBtn = panel.querySelector('#apply-converted-score-btn');
-  if (applyBtn && state.converterResult) {
-    applyBtn.addEventListener('click', () => {
-      const method = state.converter.method;
-      updateStudentProfile({
-        score: state.converterResult.final_score,
-        exam_block: state.converter.exam_block,
-        method,
-        raw_method_score: ['HSA', 'V-ACT', 'TSA'].includes(method) ? Number(state.converter.raw_score) : null,
-      });
-      showToast(`Đã áp dụng ${fmtScore(state.profile.score)} điểm (${state.profile.exam_block}) để Dự đoán 2027`);
-      state.predictData = null;
-      switchTab('predict');
-    });
-  }
+  panel.querySelector('#compare-add-select')?.addEventListener('change', (e) => {
+    const code = e.target.value;
+    if (!code) return;
+    if (state.compareIds.length >= APP_CONFIG.MAX_COMPARE) {
+      showToast(`Tối đa so sánh ${APP_CONFIG.MAX_COMPARE} ngành.`);
+      return;
+    }
+    if (!state.compareIds.includes(code)) state.compareIds.push(code);
+    savePersistedState();
+    syncChrome();
+    fetchCompare();
+  });
+
+  panel.querySelector('#compare-print-btn')?.addEventListener('click', () => {
+    window.print();
+  });
 }
 
 function bindCareerEvents(panel) {
   panel.querySelectorAll('[data-career-subtab]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.careerSubTab = btn.dataset.careerSubtab;
+      syncChrome();
+      if (state.careerSubTab === 'holland') ensureCareerQuestions();
       renderActiveTab();
     });
   });
 
-  const regionSel = panel.querySelector('#career-region-select');
-  if (regionSel) {
-    regionSel.addEventListener('change', () => {
-      state.careerFilters.region = regionSel.value;
-    });
-  }
-  const tuitionInp = panel.querySelector('#career-max-tuition');
-  if (tuitionInp) {
-    tuitionInp.addEventListener('input', () => {
-      state.careerFilters.max_tuition = tuitionInp.value;
-    });
-  }
-
-  panel.querySelectorAll('[data-q-id]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.careerAnswers[btn.dataset.qId] = Number(btn.dataset.qVal);
-      savePersistedState();
-      renderActiveTab();
-    });
-  });
-
-  const prevBtn = panel.querySelector('#career-prev-step');
-  if (prevBtn) prevBtn.addEventListener('click', () => { state.careerStep = Math.max(0, state.careerStep - 1); renderActiveTab(); });
-
-  const nextBtn = panel.querySelector('#career-next-step');
-  if (nextBtn) nextBtn.addEventListener('click', () => { state.careerStep = Math.min(2, state.careerStep + 1); renderActiveTab(); });
-
-  const demoBtn = panel.querySelector('#career-fill-demo-btn');
-  if (demoBtn) {
-    demoBtn.addEventListener('click', () => {
-      const demo = {
-        R1: 4, R2: 5, R3: 4,
-        I1: 5, I2: 5, I3: 5,
-        A1: 2, A2: 3, A3: 2,
-        S1: 3, S2: 2, S3: 3,
-        E1: 4, E2: 4, E3: 3,
-        C1: 3, C2: 4, C3: 3,
-      };
-      state.careerAnswers = demo;
-      state.careerStep = 2;
-      savePersistedState();
-      submitCareerAssessment();
-    });
-  }
-
-  const resetBtn = panel.querySelector('#career-reset-btn');
-  if (resetBtn) {
-    resetBtn.addEventListener('click', () => {
-      state.careerAnswers = {};
-      state.careerResult = null;
-      state.careerStep = 0;
-      savePersistedState();
-      renderActiveTab();
-    });
-  }
-
-  const submitBtn = panel.querySelector('#career-submit-btn');
-  if (submitBtn) submitBtn.addEventListener('click', submitCareerAssessment);
-
-  const tabChatForm = panel.querySelector('#tab-advisor-form');
-  if (tabChatForm) {
-    tabChatForm.addEventListener('submit', (e) => {
+  if (state.careerSubTab === 'ai') {
+    panel.querySelector('#inline-advisor-form')?.addEventListener('submit', (e) => {
       e.preventDefault();
-      const inp = panel.querySelector('#tab-advisor-input');
+      const inp = panel.querySelector('#inline-advisor-input');
       if (!inp) return;
       const msg = inp.value;
       inp.value = '';
       sendAdvisorMessage(msg);
     });
-  }
-}
 
-function bindWishlistEvents(panel) {
-  const optBtn = panel.querySelector('#optimize-wishlist-btn');
-  if (optBtn) {
-    optBtn.addEventListener('click', () => {
-      const optimized = state.wishlistData?.optimized_order;
-      if (optimized?.length) {
-        state.wishlistIds = optimized.map((item) => item.major_id);
-        savePersistedState();
-        showToast('Đã sắp xếp tối ưu NV1..NVn theo thuật toán lọc ảo Bộ GD&ĐT!');
-        fetchWishlist();
+    const leadForm = panel.querySelector('#lead-form');
+    leadForm?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const fullName = panel.querySelector('#lead-name-input')?.value.trim() || '';
+      const phone = (panel.querySelector('#lead-phone-input')?.value || '').replace(/\s+/g, '');
+      const majorCode = panel.querySelector('#lead-major-select')?.value || 'IT1';
+      const question = panel.querySelector('#lead-question-input')?.value.trim() || '';
+      const consent = Boolean(panel.querySelector('#lead-consent-check')?.checked);
+
+      state.leadForm = { fullName, phone, majorCode, question, consent };
+
+      if (!fullName) {
+        state.errors.lead = 'Vui lòng nhập họ và tên.';
+        renderActiveTab();
+        return;
       }
-    });
-  }
+      if (!/^\d{9,11}$/.test(phone)) {
+        state.errors.lead = 'Vui lòng nhập số điện thoại hợp lệ (9–11 chữ số).';
+        renderActiveTab();
+        return;
+      }
+      if (!consent) {
+        state.errors.lead = 'Vui lòng tích chọn đồng ý gửi thông tin liên hệ tư vấn.';
+        renderActiveTab();
+        return;
+      }
 
-  panel.querySelectorAll('[data-nv-move]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const idx = Number(btn.dataset.nvIdx);
-      const dir = btn.dataset.nvMove;
-      const target = dir === 'up' ? idx - 1 : idx + 1;
-      if (target < 0 || target >= state.wishlistIds.length) return;
-      const copy = [...state.wishlistIds];
-      [copy[idx], copy[target]] = [copy[target], copy[idx]];
-      state.wishlistIds = copy;
-      savePersistedState();
-      fetchWishlist();
+      state.errors.lead = null;
+      const hollandStr = state.careerResult?.top_codes?.length
+        ? `Holland: ${state.careerResult.top_codes.join('-')}`
+        : 'Chưa làm Holland';
+      const newLead = {
+        id: `LEAD-${Date.now().toString().slice(-6)}`,
+        fullName,
+        phone,
+        majorCode,
+        question: question || `Tư vấn chi tiết về ngành ${majorCode} tại HUST.`,
+        context: `${state.profile.exam_block} · ${fmtScore(state.profile.score)} đ · ${hollandStr}`,
+        createdAt: getNowTimestampVi(),
+        status: 'Chờ xử lý',
+      };
+      state.adminLeads.unshift(newLead);
+      saveLeadsOnly();
+      state.leadForm = { fullName: '', phone: '', majorCode: 'IT1', question: '', consent: false };
+      syncChrome();
+      renderActiveTab();
+      showToast('Đã gửi yêu cầu tư vấn! Xem ngay tại mục Ban Tuyển sinh (Demo).', {
+        label: 'Mở Admin →',
+        tab: 'admin',
+      });
     });
-  });
-
-  const clearWl = panel.querySelector('#clear-wishlist-btn');
-  if (clearWl) {
-    clearWl.addEventListener('click', () => {
-      state.wishlistIds = [];
-      state.wishlistData = null;
+  } else {
+    panel.querySelectorAll('[data-quiz-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.careerAnswers[btn.dataset.quizId] = Number(btn.dataset.quizVal);
+        savePersistedState();
+        renderActiveTab();
+      });
+    });
+    panel.querySelector('#career-prev-btn')?.addEventListener('click', () => {
+      state.careerStep = Math.max(0, state.careerStep - 1);
+      renderActiveTab();
+    });
+    panel.querySelector('#career-next-btn')?.addEventListener('click', () => {
+      state.careerStep = Math.min(2, state.careerStep + 1);
+      renderActiveTab();
+    });
+    panel.querySelector('#career-demo-btn')?.addEventListener('click', () => {
+      const qs = state.careerQuestions?.questions || [];
+      qs.forEach((q) => {
+        if (q.dimension === 'I') state.careerAnswers[q.id] = 5;
+        else if (q.dimension === 'R') state.careerAnswers[q.id] = 4;
+        else if (q.dimension === 'C') state.careerAnswers[q.id] = 3;
+        else state.careerAnswers[q.id] = 2;
+      });
+      state.careerStep = 2;
+      submitCareerAssessment();
+    });
+    panel.querySelector('#career-reset-btn')?.addEventListener('click', () => {
+      state.careerAnswers = {};
+      state.careerResult = null;
+      state.careerStep = 0;
       savePersistedState();
       syncChrome();
       renderActiveTab();
     });
-  }
+    panel.querySelector('#career-submit-btn')?.addEventListener('click', submitCareerAssessment);
 
-  const printBtn = panel.querySelector('#print-wishlist-btn');
-  if (printBtn) {
-    printBtn.addEventListener('click', () => window.print());
-  }
-
-  const seedCmp = panel.querySelector('#seed-compare-btn');
-  if (seedCmp) seedCmp.addEventListener('click', seedSampleCompare);
-
-  const clearCmp = panel.querySelector('#clear-compare-btn');
-  if (clearCmp) {
-    clearCmp.addEventListener('click', () => {
-      state.compareIds = [];
-      state.compareData = null;
-      savePersistedState();
-      renderActiveTab();
+    panel.querySelectorAll('[data-mentor-ask]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mentor = HUST_MENTORS.find((m) => m.id === btn.dataset.mentorAsk);
+        if (!mentor) return;
+        state.leadForm.majorCode = mentor.majorCode;
+        state.leadForm.question = mentor.prefillQuestion;
+        state.careerSubTab = 'ai';
+        syncChrome();
+        renderActiveTab();
+        setTimeout(() => {
+          document.getElementById('lead-form-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          document.getElementById('lead-name-input')?.focus();
+        }, 60);
+      });
     });
   }
 }
 
-function bindExploreEvents(panel) {
-  panel.querySelectorAll('[data-explore-mode]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.exploreFilters.viewMode = btn.dataset.exploreMode;
-      renderActiveTab();
-    });
+function bindAdminEvents(panel) {
+  panel.querySelector('#admin-open-import-btn')?.addEventListener('click', openAdminImportModal);
+
+  panel.querySelector('#admin-lead-status-filter')?.addEventListener('change', (e) => {
+    state.adminFilters.status = e.target.value;
+    renderActiveTab();
   });
 
-  panel.querySelectorAll('[data-explore-region]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.exploreFilters.region = btn.dataset.exploreRegion;
-      fetchExplore();
-    });
+  panel.querySelector('#admin-lead-search')?.addEventListener('input', (e) => {
+    state.adminFilters.q = e.target.value;
+    const caretPos = e.target.selectionStart;
+    renderActiveTab();
+    const inp = panel.querySelector('#admin-lead-search');
+    if (inp) {
+      inp.focus();
+      try { inp.setSelectionRange(caretPos, caretPos); } catch { /* ignore */ }
+    }
   });
 
-  const searchInp = panel.querySelector('#explore-search-input');
-  if (searchInp) {
-    searchInp.addEventListener('input', () => {
-      state.exploreFilters.q = searchInp.value;
-      clearTimeout(searchDebounceTimer);
-      searchDebounceTimer = setTimeout(fetchExplore, 220);
-    });
-  }
-
-  const bindSelect = (selector, key) => {
-    const el = panel.querySelector(selector);
-    if (!el) return;
-    el.addEventListener('change', () => {
-      state.exploreFilters[key] = el.value;
-      fetchExplore();
-    });
-  };
-  bindSelect('#explore-category-select', 'category');
-  bindSelect('#explore-block-select', 'exam_block');
-  bindSelect('#explore-type-select', 'type');
-  bindSelect('#explore-tier-select', 'tier');
-  bindSelect('#explore-sort-select', 'sort_by');
-
-  const tuitionInp = panel.querySelector('#explore-max-tuition');
-  if (tuitionInp) {
-    tuitionInp.addEventListener('change', () => {
-      state.exploreFilters.max_tuition = tuitionInp.value;
-      fetchExplore();
-    });
-  }
-
-  const resetBtn = panel.querySelector('#explore-reset-btn');
-  if (resetBtn) {
-    resetBtn.addEventListener('click', () => {
-      state.exploreFilters = {
-        ...state.exploreFilters,
-        q: '',
-        region: '',
-        category: '',
-        exam_block: '',
-        type: '',
-        tier: '',
-        max_tuition: '',
-        sort_by: 'predicted_desc',
-      };
-      fetchExplore();
-    });
-  }
-
-  panel.querySelectorAll('[data-toggle-uni]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const id = btn.dataset.toggleUni;
-      if (state.expandedUnis.has(id)) state.expandedUnis.delete(id);
-      else state.expandedUnis.add(id);
+  panel.querySelectorAll('[data-lead-status]').forEach((sel) => {
+    sel.addEventListener('change', () => {
+      const id = sel.dataset.leadStatus;
+      const target = state.adminLeads.find((l) => l.id === id);
+      if (!target) return;
+      target.status = sel.value;
+      saveLeadsOnly();
+      syncChrome();
       renderActiveTab();
+      showToast('Đã cập nhật trạng thái tư vấn');
     });
   });
 }
 
 /* ============================================================================
-   Global Delegated Listeners & Boot
+   Global Delegated Events & App Boot
    ============================================================================ */
 function bindGlobalEvents() {
-  // Delegated actions across tabs, drawers, and advisor chips
   document.addEventListener('click', (e) => {
     const tabBtn = e.target.closest('[data-tab]');
     if (tabBtn) {
@@ -978,32 +1001,44 @@ function bindGlobalEvents() {
       switchTab(tabBtn.dataset.tab);
       return;
     }
-
     const tabJump = e.target.closest('[data-tab-jump]');
     if (tabJump) {
       switchTab(tabJump.dataset.tabJump);
       return;
     }
-
+    const roadmapJump = e.target.closest('[data-drawer-roadmap]');
+    if (roadmapJump) {
+      const code = roadmapJump.dataset.drawerRoadmap;
+      closeMajorDrawer();
+      if (APP_CONFIG.ROADMAP_SUPPORTED_CODES.includes(code)) {
+        state.roadmapMajor = code;
+      } else {
+        state.roadmapMajor = 'IT1';
+        showToast('Prototype v1 hiện mô phỏng lộ trình chi tiết cho IT1, IT2 và ET1 — mở mẫu IT1.');
+      }
+      savePersistedState();
+      switchTab('roadmap');
+      return;
+    }
     const actionEl = e.target.closest('[data-action]');
     if (actionEl) {
       const action = actionEl.dataset.action;
       const majorId = actionEl.dataset.majorId;
       if (action === 'open-major' && majorId) openMajorDrawer(majorId);
-      else if (action === 'toggle-wishlist' && majorId) toggleWishlist(majorId);
       else if (action === 'toggle-compare' && majorId) toggleCompare(majorId);
-      else if (action === 'seed-sample-wishlist') seedSampleWishlist();
       return;
     }
-
     const promptBtn = e.target.closest('[data-advisor-prompt]');
     if (promptBtn) {
       sendAdvisorMessage(promptBtn.dataset.advisorPrompt);
-      return;
     }
   });
 
-  // Theme toggle
+  window.addEventListener('hashchange', () => {
+    const next = resolveRouteFromHash();
+    if (next !== state.activeTab) switchTab(next);
+  });
+
   document.getElementById('theme-toggle-btn')?.addEventListener('click', () => {
     state.theme = state.theme === 'light' ? 'dark' : 'light';
     applyTheme();
@@ -1019,22 +1054,28 @@ function bindGlobalEvents() {
   document.getElementById('close-score-popover')?.addEventListener('click', () => {
     if (popover) popover.hidden = true;
   });
-  document.getElementById('quick-score-apply')?.addEventListener('click', () => {
-    const block = document.getElementById('quick-block-select')?.value;
+  document.getElementById('quick-score-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const block = document.getElementById('quick-block-select')?.value || 'A01';
     const score = Number(document.getElementById('quick-score-input')?.value);
+    const errEl = document.getElementById('quick-score-error');
     if (Number.isNaN(score) || score < 10 || score > 30) {
-      showToast('Vui lòng nhập điểm hợp lệ từ 10.00 đến 30.00');
+      if (errEl) {
+        errEl.textContent = 'Vui lòng nhập điểm trong khoảng 10.00 đến 30.00.';
+        errEl.hidden = false;
+      }
       return;
     }
-    updateStudentProfile({ score, exam_block: block });
-    if (popover) popover.hidden = true;
-    showToast(`Đã cập nhật hồ sơ: ${block} · ${fmtScore(score)} điểm`);
+    if (errEl) errEl.hidden = true;
+    state.profile.score = Math.round(score * 100) / 100;
+    state.profile.exam_block = block;
     state.predictData = null;
+    savePersistedState();
+    if (popover) popover.hidden = true;
+    syncChrome();
+    showToast(`Đã cập nhật hồ sơ: ${block} · ${fmtScore(state.profile.score)} đ`);
     if (state.activeTab === 'predict') fetchPredict();
-    else if (state.activeTab === 'wishlist') {
-      if (state.wishlistIds.length) fetchWishlist();
-      if (state.compareIds.length >= 2) fetchCompare();
-    } else if (state.activeTab === 'explore') fetchExplore();
+    else if (state.activeTab === 'compare') fetchCompare();
     else renderActiveTab();
   });
   document.getElementById('quick-go-converter')?.addEventListener('click', () => {
@@ -1042,12 +1083,19 @@ function bindGlobalEvents() {
     switchTab('converter');
   });
 
-  // Major Detail Drawer close
+  // Drawers & Modals close handlers
   document.getElementById('major-drawer-close')?.addEventListener('click', closeMajorDrawer);
   document.getElementById('major-drawer-backdrop')?.addEventListener('click', closeMajorDrawer);
+  document.getElementById('course-modal-close')?.addEventListener('click', closeCourseModal);
+  document.getElementById('course-modal-backdrop')?.addEventListener('click', closeCourseModal);
+  document.getElementById('admin-import-close')?.addEventListener('click', closeAdminImportModal);
+  document.getElementById('admin-import-backdrop')?.addEventListener('click', closeAdminImportModal);
+
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       closeMajorDrawer();
+      closeCourseModal();
+      closeAdminImportModal();
       if (popover) popover.hidden = true;
     }
   });
@@ -1079,24 +1127,11 @@ async function init() {
   applyTheme();
   bindGlobalEvents();
 
-  const hashTab = window.location.hash.replace('#', '');
-  if (['predict', 'converter', 'career', 'wishlist', 'explore'].includes(hashTab)) {
-    state.activeTab = hashTab;
-  }
+  await loadAllHustMajors();
+  state.activeTab = resolveRouteFromHash();
 
   syncChrome();
   renderFloatingAdvisor();
-  renderActiveTab();
-
-  // Load health stats for footer asynchronously
-  api.getHealth().then((h) => {
-    const el = document.getElementById('footer-stats');
-    if (el && h) {
-      el.textContent = `${h.universities_count || 35} trường đại học · ${h.majors_count || 170} ngành đào tạo · Dữ liệu 2022–2026 & Dự đoán 2027 · Thông tư 06/2026/TT-BGDĐT`;
-    }
-  }).catch(() => {});
-
-  // Immediately hydrate active tab (Tab 1 predict fires immediately with pre-seeded A00 · 25.50!)
   switchTab(state.activeTab);
 }
 

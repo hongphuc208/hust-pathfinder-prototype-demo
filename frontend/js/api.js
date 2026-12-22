@@ -1,9 +1,10 @@
 /**
- * HUST Pathfinder 2027 — Dual-Mode API Client
- * Automatically uses live FastAPI (/api/v1/*) when available on localhost/backend host,
- * and seamlessly uses the built-in browser engine (local_engine.js) on GitHub Pages / static hosting.
+ * HUST Pathfinder — Dual-Mode API Client
+ * In Prototype v1 (APP_CONFIG.DEMO_SCOPE === 'HUST_ONLY'), routes directly through localEngine
+ * so both local run.py and GitHub Pages serve the exact same HUST-only demo experience.
  */
 
+import { APP_CONFIG } from './config.js';
 import { localEngine } from './local_engine.js';
 
 const API_BASE = '/api/v1';
@@ -11,6 +12,7 @@ const API_BASE = '/api/v1';
 let backendProbePromise = null;
 
 function isStaticOnlyHost() {
+  if (APP_CONFIG.DEMO_SCOPE === 'HUST_ONLY') return true;
   if (typeof window === 'undefined' || !window.location) return false;
   const host = window.location.hostname || '';
   const proto = window.location.protocol || '';
@@ -141,13 +143,6 @@ export const api = {
     return dualCall(
       () => request('/career/assess', { method: 'POST', body: JSON.stringify(body) }),
       () => localEngine.assessCareer(body)
-    );
-  },
-
-  optimizeWishlist(body) {
-    return dualCall(
-      () => request('/wishlist/optimize', { method: 'POST', body: JSON.stringify(body) }),
-      () => localEngine.optimizeWishlist(body)
     );
   },
 

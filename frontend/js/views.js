@@ -1,1289 +1,1132 @@
 /**
- * HUST Pathfinder 2027 — Modular View Renderers (All 5 Tabs + Detail Drawer)
- * Grounded on 2022–2026 actual cutoffs, 2026 THPT score distributions & Thông tư 06/2026/TT-BGDĐT.
+ * HUST Pathfinder — Prototype v1 View Renderers
+ * Tabs: #predict | #converter | #roadmap | #compare | #career | #admin
+ * Plus: MajorDetailDrawer, CourseDetailModal (C52), AdminImportModal (C71)
  */
 
+import { APP_CONFIG, computeMatchDelta, getMatchTier } from './config.js';
 import {
-  EXAM_BLOCKS,
-  REGIONS,
-  STANDARD_CATEGORIES,
-  STARTER_PROMPTS,
-  confidenceBadgeHtml,
-  escapeHtml,
-  fmtInt,
-  fmtPct,
-  fmtScore,
-  fmtTuition,
-  getTierCode,
-  probabilityBarHtml,
-  provenanceBadgeHtml,
-  renderSafeMarkdown,
-  tierBadgeHtml,
-  trendDeltaHtml,
-} from './utils.js';
+  ADMIN_MOCK_DATA,
+  HUST_MENTORS,
+  ROADMAP_DATA,
+  extractShortCode,
+  getCompareMeta,
+} from './hust_proto_data.js';
 import {
+  renderAdminBarChart,
+  renderAdminTopicsChart,
   renderCutoffTrendChart,
   renderMultiMajorTrendChart,
-  renderProbabilityGauge,
   renderRiasecRadarChart,
-  renderScoreDistributionChart,
 } from './charts.js';
+import {
+  HUST_EXAM_BLOCKS,
+  IELTS_OPTIONS_HUST,
+  STARTER_PROMPTS,
+  deltaBarHtml,
+  escapeHtml,
+  fmtInt,
+  fmtScore,
+  fmtTuition,
+  matchTierBadgeHtml,
+  provenanceBadgeHtml,
+  renderSafeMarkdown,
+  renderStars,
+} from './utils.js';
 
-function hustBadgeHtml(uniCode) {
-  return String(uniCode || '').toUpperCase() === 'BKA'
-    ? '<span class="badge badge-hust" title="Đại học Bách khoa Hà Nội">HUST</span>'
-    : '';
+const HUST_MAJOR_CODES_FOR_LEAD = ['IT1', 'IT2', 'IT-E10', 'ET1', 'EE1', 'EE2', 'Khác'];
+
+function renderDisclaimerBanner() {
+  return `
+    <div class="disclaimer-c12" role="note">
+      <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="var(--color-primary)" stroke-width="1.9" style="flex-shrink:0;"><circle cx="10" cy="10" r="8"/><path d="M10 9v5M10 6.5h.01"/></svg>
+      <span><strong>${escapeHtml(APP_CONFIG.DISCLAIMER_C12_2)}</strong> · So sánh trực tiếp với điểm chuẩn thực tế 2022–2026 (BKA / HUST).</span>
+    </div>
+  `;
 }
 
-function actionButtonsHtml(majorId, state, { compact = false } = {}) {
-  const inWishlist = state.wishlistIds.includes(majorId);
-  const inCompare = state.compareIds.includes(majorId);
+function renderCardActions(item, state, compact = false) {
+  const shortCode = item.short_code || extractShortCode(item);
+  const inCompare = state.compareIds.includes(shortCode) || state.compareIds.includes(item.major_id);
   const sizeCls = compact ? 'btn-xs' : 'btn-sm';
   return `
-    <button type="button" class="btn btn-outline ${sizeCls}" data-action="open-major" data-major-id="${escapeHtml(majorId)}">Chi tiết &amp; Biểu đồ</button>
-    <button type="button" class="btn ${inWishlist ? 'btn-in-list' : 'btn-soft'} ${sizeCls}" data-action="toggle-wishlist" data-major-id="${escapeHtml(majorId)}">${inWishlist ? '✓ Đã thêm NV' : '+ Thêm NV'}</button>
-    <button type="button" class="btn ${inCompare ? 'btn-in-compare' : 'btn-ghost'} ${sizeCls}" data-action="toggle-compare" data-major-id="${escapeHtml(majorId)}">${inCompare ? '✓ Đang so sánh' : 'So sánh'}</button>
+    <button type="button" class="btn btn-outline ${sizeCls}" data-action="open-major" data-major-id="${escapeHtml(item.major_id)}">Chi tiết &amp; Biểu đồ</button>
+    <button type="button" class="btn ${inCompare ? 'btn-in-compare' : 'btn-soft'} ${sizeCls}" data-action="toggle-compare" data-major-id="${escapeHtml(shortCode)}">${inCompare ? '✓ Đã chọn' : '+ So sánh'}</button>
   `;
 }
 
 /* ============================================================================
-   TAB 1: DỰ ĐOÁN 2027 (predict)
+   TAB 1: TRA CỨU & GỢI Ý (#predict)
    ============================================================================ */
 export function renderPredictTab(state) {
   const data = state.predictData;
   const f = state.predictFilters;
-  const preds = data?.predictions || [];
+  const allPreds = data?.predictions || [];
   const filteredPreds = f.tier === 'ALL'
-    ? preds
-    : preds.filter((p) => getTierCode(p) === f.tier);
+    ? allPreds
+    : allPreds.filter((p) => p.match_tier?.key === f.tier);
 
-  const predsSafeCount = preds.filter((p) => getTierCode(p) === 'HIGH').length;
-  const predsMatchCount = preds.filter((p) => getTierCode(p) === 'MID').length;
-  const predsReachCount = preds.filter((p) => getTierCode(p) === 'LOW').length;
-  const safeCount = data?.summary?.safe_count ?? predsSafeCount;
-  const matchCount = data?.summary?.match_count ?? predsMatchCount;
-  const reachCount = data?.summary?.reach_count ?? predsReachCount;
-  const topPct = data?.top_percent ?? 0;
-
-  const dist = data?.distribution || {};
-  const distMean = dist.mean ?? 19.41;
-  const distStd = dist.std ?? 3.65;
-  const distCandidates = dist.candidate_count ?? null;
-  const distTop30 = dist.top_30_count ?? null;
+  const aboveCount = allPreds.filter((p) => p.match_tier?.key === 'above').length;
+  const nearCount = allPreds.filter((p) => p.match_tier?.key === 'near').length;
+  const belowCount = allPreds.filter((p) => p.match_tier?.key === 'below').length;
+  const totalHust = data?.total_hust_majors ?? allPreds.length;
+  const categories = data?.categories || [];
 
   return `
     <div class="hero-banner">
       <div class="hero-top">
         <div>
-          <span class="hero-eyebrow">HUST Pathfinder Engine · 2027</span>
-          <h1>Dự đoán Điểm chuẩn Đại học 2027 &amp; Tối ưu Nguyện vọng</h1>
-          <p class="hero-desc">Dự báo 2027 dựa trên <strong>Điểm chuẩn chính thức 2026</strong> (chuỗi 5 năm 2022–2026), <strong>Phổ điểm THPT 2026 Bộ GD&amp;ĐT</strong>, chỉ tiêu 2027 và quy chế <strong>Thông tư 06/2026/TT-BGDĐT</strong>.</p>
+          <span class="hero-eyebrow">Đại học Bách khoa Hà Nội (BKA / HUST) · Prototype v1</span>
+          <h1>Tra cứu &amp; Gợi ý Ngành HUST theo Điểm chuẩn 2026</h1>
+          <p class="hero-desc">Đối chiếu minh bạch điểm xét tuyển của bạn với <strong>điểm chuẩn thực tế 2022–2026</strong>, lọc nhanh theo tên ngành, mã ngành, nhóm ngành và học phí.</p>
         </div>
-        <button type="button" class="btn btn-outline btn-sm" data-tab-jump="converter">Tính điểm ưu tiên / ĐGNL →</button>
+        <button type="button" class="btn btn-outline btn-sm" data-tab-jump="converter">Quy đổi TSA / Ưu tiên →</button>
       </div>
 
-      <form class="quick-input-card" id="predict-form">
-        <div class="quick-input-grid">
+      <form class="quick-input-card" id="predict-form" novalidate>
+        <div class="predict-search-grid">
+          <label class="field-label">
+            <span>Tìm nhanh ngành / mã ngành</span>
+            <input type="search" id="pred-search-input" class="input-control" placeholder="VD: khoa hoc may tinh, IT1, ET1..." value="${escapeHtml(f.q || '')}" />
+          </label>
+          <label class="field-label">
+            <span>Khối xét tuyển</span>
+            <select id="pred-block-select" class="input-control">
+              ${HUST_EXAM_BLOCKS.map((b) => `<option value="${b.code}" ${state.profile.exam_block === b.code ? 'selected' : ''}>${b.code}</option>`).join('')}
+            </select>
+          </label>
           <label class="field-label">
             <span>Điểm xét tuyển (/30)</span>
-            <input type="number" id="pred-score-input" class="input-control tabular" min="10" max="30" step="0.05" value="${escapeHtml(state.profile.score)}" required />
+            <input type="number" id="pred-score-input" class="input-control tabular" min="10" max="30" step="0.01" value="${escapeHtml(fmtScore(state.profile.score))}" />
           </label>
           <label class="field-label">
-            <span>Khối thi</span>
-            <select id="pred-block-select" class="input-control">
-              ${EXAM_BLOCKS.map((b) => `<option value="${b.code}" ${state.profile.exam_block === b.code ? 'selected' : ''}>${escapeHtml(b.label)}</option>`).join('')}
-            </select>
-          </label>
-          <label class="field-label">
-            <span>Khu vực</span>
-            <select id="pred-region-select" class="input-control">
-              ${REGIONS.map((r) => `<option value="${r.value}" ${f.region === r.value ? 'selected' : ''}>${escapeHtml(r.label)}</option>`).join('')}
-            </select>
-          </label>
-          <label class="field-label">
-            <span>Nhóm ngành</span>
+            <span>Nhóm ngành HUST</span>
             <select id="pred-category-select" class="input-control">
               <option value="">Tất cả nhóm ngành</option>
-              ${STANDARD_CATEGORIES.map((c) => `<option value="${escapeHtml(c)}" ${f.category === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+              ${categories.map((c) => `<option value="${escapeHtml(c)}" ${f.category === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
             </select>
           </label>
           <label class="field-label">
-            <span>Học phí tối đa: <strong class="tabular" id="pred-tuition-label">${f.max_tuition ? `${f.max_tuition} tr/năm` : 'Không giới hạn'}</strong></span>
+            <span>Học phí tối đa: <strong class="tabular" id="pred-tuition-label">${f.max_tuition > 0 ? `${f.max_tuition} tr/năm` : 'Không giới hạn'}</strong></span>
             <input type="range" id="pred-tuition-range" class="range-control" min="0" max="120" step="5" value="${f.max_tuition || 0}" />
           </label>
-          <button type="submit" class="btn btn-primary" ${state.loading.predict ? 'disabled' : ''}>${state.loading.predict ? 'Đang tính...' : 'Dự đoán 2027'}</button>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button type="submit" class="btn btn-primary btn-sm" style="white-space:nowrap;">Áp dụng</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="pred-reset-btn" style="white-space:nowrap;">Đặt lại bộ lọc</button>
+          </div>
         </div>
+        <!-- Preserved hidden select to avoid null-pointer issues in legacy hooks -->
+        <select id="pred-region-select" hidden aria-hidden="true"><option value=""></option></select>
+        <div class="field-error-msg" id="pred-score-error" ${state.errors.predict ? '' : 'hidden'}>${escapeHtml(state.errors.predict || '')}</div>
       </form>
     </div>
 
-    ${state.errors.predict ? `<div class="warning-banner">${escapeHtml(state.errors.predict)}</div>` : ''}
+    ${renderDisclaimerBanner()}
 
     <div class="kpi-strip">
       <div class="kpi-card kpi-safe">
-        <span class="kpi-label">Ngành An toàn (&ge; 70%)</span>
-        <span class="kpi-value tabular">${safeCount}</span>
-        <span class="kpi-hint">Nên xếp làm NV chốt chặn cuối</span>
+        <span class="kpi-label">Cao hơn chuẩn (&Delta; &ge; +1.0 đ)</span>
+        <span class="kpi-value tabular">${aboveCount}</span>
+        <span class="kpi-hint">Vượt điểm chuẩn 2026 từ 1 điểm</span>
       </div>
       <div class="kpi-card kpi-match">
-        <span class="kpi-label">Ngành Vừa sức (40–69.9%)</span>
-        <span class="kpi-value tabular">${matchCount}</span>
-        <span class="kpi-hint">Trọng tâm cạnh tranh hợp lý</span>
+        <span class="kpi-label">Xấp xỉ chuẩn (-0.5 &le; &Delta; &lt; +1.0)</span>
+        <span class="kpi-value tabular">${nearCount}</span>
+        <span class="kpi-hint">Sát ngưỡng điểm chuẩn 2026</span>
       </div>
       <div class="kpi-card kpi-reach">
-        <span class="kpi-label">Ngành Thử thách (&lt; 40%)</span>
-        <span class="kpi-value tabular">${reachCount}</span>
-        <span class="kpi-hint">Xếp ở NV1–NV2 cho ngành mơ ước</span>
+        <span class="kpi-label">Dưới chuẩn (&Delta; &lt; -0.5 đ)</span>
+        <span class="kpi-value tabular">${belowCount}</span>
+        <span class="kpi-hint">Thấp hơn chuẩn 2026 trên 0.5 điểm</span>
       </div>
-      <div class="kpi-card kpi-rank">
-        <span class="kpi-label">Xếp hạng phổ điểm 2026 (${escapeHtml(state.profile.exam_block)})</span>
-        <span class="kpi-value tabular">Top ${Number(topPct).toFixed(1)}%</span>
-        <span class="kpi-hint">Phân vị đạt ${fmtPct(data?.percentile_rank ?? 0)} thí sinh</span>
+      <div class="kpi-card kpi-info">
+        <span class="kpi-label">Tổng ngành HUST đang lọc</span>
+        <span class="kpi-value tabular">${allPreds.length} / ${totalHust}</span>
+        <span class="kpi-hint">ĐH Bách khoa Hà Nội (BKA)</span>
       </div>
     </div>
-
-    ${data ? `
-      <div class="predict-overview-row">
-        <div class="card">
-          <div class="section-header" style="margin-bottom:8px;">
-            <div>
-              <h3>Phổ điểm THPT 2026 Bộ GD&amp;ĐT — Khối ${escapeHtml(data.exam_block || state.profile.exam_block)}</h3>
-              <p class="section-subtitle" style="margin:2px 0 0;">
-                ${distCandidates ? `<strong class="tabular">${fmtInt(distCandidates)}</strong> thí sinh · ` : ''}TB <strong class="tabular">${fmtScore(distMean)}đ</strong> · Điểm của bạn (<strong class="tabular">${fmtScore(data.student_score)}đ</strong>) thuộc <strong>Top ${Number(topPct).toFixed(1)}%</strong>
-              </p>
-            </div>
-            <span class="badge badge-official">Phổ điểm 2026</span>
-          </div>
-          ${renderScoreDistributionChart({
-            mean: distMean,
-            std: distStd,
-            candidate_count: distCandidates,
-            top_30_count: distTop30,
-            student_score: data.student_score ?? state.profile.score,
-            top_percent: topPct,
-            exam_block: data.exam_block || state.profile.exam_block,
-          })}
-        </div>
-
-        <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px;">
-          <div>
-            <h3>Chiến lược xét tuyển 2027 theo Thông tư 06/2026</h3>
-            <p class="section-subtitle">Hồ sơ <strong>${escapeHtml(state.profile.exam_block)} · ${fmtScore(state.profile.score)} điểm</strong>:</p>
-            <ul style="margin:10px 0 0 18px;padding:0;font-size:0.88rem;display:flex;flex-direction:column;gap:6px;">
-              <li>Đăng ký <strong>tối đa 15 nguyện vọng</strong> (ngành Sư phạm bắt buộc đặt trong <strong>NV1–NV5</strong>).</li>
-              <li>Xếp <strong>1–2 ngành Thử thách</strong> (NV1–NV2) → <strong>2–3 ngành Vừa sức</strong> → <strong>1–2 ngành An toàn (&ge;70%)</strong> chốt chặn cuối.</li>
-              <li>Tất cả phương thức quy đổi bắt buộc về thang bách phân vị thống nhất 30 điểm.</li>
-            </ul>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-soft btn-sm" data-action="seed-sample-wishlist">Tạo nhanh bộ 5 NV mẫu</button>
-            <button type="button" class="btn btn-outline btn-sm" data-tab-jump="wishlist">Mở Tối ưu NV (${state.wishlistIds.length})</button>
-          </div>
-        </div>
-      </div>
-    ` : ''}
 
     <div class="results-toolbar">
-      <div class="filter-pills" id="predict-tier-pills">
-        <button type="button" class="filter-pill ${f.tier === 'ALL' ? 'active' : ''}" data-pred-tier="ALL">Tất cả (${preds.length})</button>
-        <button type="button" class="filter-pill pill-high ${f.tier === 'HIGH' ? 'active' : ''}" data-pred-tier="HIGH">An toàn (${predsSafeCount})</button>
-        <button type="button" class="filter-pill pill-mid ${f.tier === 'MID' ? 'active' : ''}" data-pred-tier="MID">Vừa sức (${predsMatchCount})</button>
-        <button type="button" class="filter-pill pill-low ${f.tier === 'LOW' ? 'active' : ''}" data-pred-tier="LOW">Thử thách (${predsReachCount})</button>
+      <div class="filter-pills" role="group" aria-label="Lọc theo mức chênh lệch">
+        <button type="button" class="pill-btn ${f.tier === 'ALL' ? 'active' : ''}" data-tier-filter="ALL">Tất cả (${allPreds.length})</button>
+        <button type="button" class="pill-btn ${f.tier === 'above' ? 'active' : ''}" data-tier-filter="above">Cao hơn chuẩn (${aboveCount})</button>
+        <button type="button" class="pill-btn ${f.tier === 'near' ? 'active' : ''}" data-tier-filter="near">Xấp xỉ chuẩn (${nearCount})</button>
+        <button type="button" class="pill-btn ${f.tier === 'below' ? 'active' : ''}" data-tier-filter="below">Dưới chuẩn (${belowCount})</button>
       </div>
-      <div class="section-subtitle" style="margin:0;">Hiển thị <strong class="tabular">${filteredPreds.length}</strong> ngành phù hợp</div>
+      <div class="metric-sub">Hiển thị <strong>${filteredPreds.length}</strong> ngành HUST · Khối <strong>${escapeHtml(state.profile.exam_block)}</strong> · Điểm <strong>${fmtScore(state.profile.score)} đ</strong></div>
     </div>
 
-    ${state.loading.predict && !preds.length ? '<div class="loading-box">Đang chạy mô hình dự đoán điểm chuẩn 2027...</div>' : ''}
-
-    ${!state.loading.predict && !filteredPreds.length ? `
+    ${filteredPreds.length === 0 ? `
       <div class="empty-state">
-        <h3>Không có ngành nào khớp bộ lọc hiện tại</h3>
-        <p>Thử nới lỏng giới hạn học phí, đổi khu vực về Toàn quốc hoặc chọn lại mức lọc "Tất cả".</p>
-        <button type="button" class="btn btn-primary btn-sm" data-action="reset-predict-filters">Đặt lại bộ lọc</button>
+        <h3>Không tìm thấy ngành HUST phù hợp bộ lọc</h3>
+        <p class="metric-sub">Thử xóa từ khóa tìm kiếm, chọn "Tất cả nhóm ngành" hoặc tăng mức học phí tối đa.</p>
+        <button type="button" class="btn btn-primary btn-sm" id="pred-empty-reset-btn">Đặt lại bộ lọc</button>
       </div>
     ` : `
       <div class="prediction-grid">
-        ${filteredPreds.map((item) => `
-          <article class="card card-interactive pred-card">
-            <div class="pred-card-head">
-              <div>
-                <div class="pred-uni-line">
-                  ${hustBadgeHtml(item.university_code)}
-                  <span>${escapeHtml(item.university_code)}</span>
-                  <span>·</span>
-                  <span>${escapeHtml(item.university_name)}</span>
+        ${filteredPreds.map((item) => {
+          const shortCode = item.short_code || extractShortCode(item);
+          const tier = getMatchTier(item.delta_2026);
+          return `
+            <article class="card major-card prediction-card">
+              <div class="card-head">
+                <div class="card-head-left">
+                  <div class="uni-row">
+                    <span class="badge-hust">BKA · HUST</span>
+                    <span class="major-short-pill">${escapeHtml(shortCode)}</span>
+                    ${provenanceBadgeHtml(item.cutoff_2026_provenance)}
+                  </div>
+                  <h3 class="major-title">${escapeHtml(item.major_name)}</h3>
                 </div>
-                <h3 class="pred-major-name">${escapeHtml(item.major_name)}</h3>
+                ${matchTierBadgeHtml(item.delta_2026)}
               </div>
-              ${tierBadgeHtml(item)}
-            </div>
 
-            <div class="pred-metrics-row">
-              <div class="metric-box">
-                <span class="metric-label">Chuẩn 2026</span>
-                <span class="metric-val tabular">${fmtScore(item.cutoff_2026)}</span>
-                <span class="metric-sub">Chỉ tiêu 2027: ${escapeHtml(item.quota_2027)}</span>
+              <div class="metric-strip">
+                <div class="metric-cell">
+                  <span class="metric-label">Chuẩn 2026</span>
+                  <span class="metric-val tabular">${fmtScore(item.cutoff_2026)} đ</span>
+                </div>
+                <div class="metric-cell">
+                  <span class="metric-label">Chênh lệch</span>
+                  <span class="metric-val tabular ${tier.badgeClass}-text">${escapeHtml(item.delta_label)}</span>
+                </div>
+                <div class="metric-cell">
+                  <span class="metric-label">Chỉ tiêu</span>
+                  <span class="metric-val tabular">${escapeHtml(item.quota_2026)} SV</span>
+                </div>
               </div>
-              <div class="metric-box">
-                <span class="metric-label">Dự đoán 2027</span>
-                <span class="metric-val tabular">${fmtScore(item.predicted_2027)} ${trendDeltaHtml(item.trend_delta)}</span>
-                <span class="metric-sub tabular">Khoảng [${fmtScore(item.ci_low)} – ${fmtScore(item.ci_high)}]</span>
+
+              ${deltaBarHtml(state.profile.score, item.cutoff_2026)}
+
+              <div class="tag-row">
+                <span class="meta-tag">${escapeHtml(item.category)}</span>
+                <span class="meta-tag tabular">Học phí: ${fmtTuition(item.tuition_m)}</span>
+                <span class="meta-tag">Tổ hợp: ${(item.exam_blocks || []).join(', ')}</span>
               </div>
-              <div class="metric-box">
-                <span class="metric-label">Độ ổn định</span>
-                <div style="margin-top:3px;">${confidenceBadgeHtml(item.confidence_level)}</div>
+
+              <div class="card-actions">
+                ${renderCardActions(item, state, true)}
               </div>
-            </div>
-
-            ${probabilityBarHtml(item)}
-
-            <div class="meta-tags">
-              ${provenanceBadgeHtml(item.cutoff_2026_provenance)}
-              <span class="badge badge-neutral">${escapeHtml(item.category)}</span>
-              <span class="badge badge-neutral">Miền ${escapeHtml(item.region)} · ${escapeHtml(item.city)}</span>
-              <span class="badge badge-neutral tabular">${fmtTuition(item.tuition_m)}</span>
-              ${item.alt_method_status ? `<span class="badge badge-accent" title="${escapeHtml(typeof item.alt_method_status === 'object' ? (item.alt_method_status.label || '') : '')}">${escapeHtml(typeof item.alt_method_status === 'object' ? `${item.alt_method_status.method}: ${item.alt_method_status.status}` : item.alt_method_status)}</span>` : ''}
-            </div>
-
-            <div class="pred-card-actions">
-              ${actionButtonsHtml(item.major_id, state)}
-            </div>
-          </article>
-        `).join('')}
+            </article>
+          `;
+        }).join('')}
       </div>
     `}
   `;
 }
 
 /* ============================================================================
-   TAB 2: QUY ĐỔI ĐIỂM (converter)
+   MAJOR DETAIL SLIDE-OVER DRAWER (2022–2026 Only + "Xem lộ trình 4 năm ->")
+   ============================================================================ */
+export function renderMajorDrawerContent(detail, state) {
+  if (!detail) return '<div class="sub-well">Đang tải chi tiết ngành HUST...</div>';
+  const shortCode = detail.short_code || extractShortCode(detail);
+  const { deltaNum, deltaLabel } = computeMatchDelta(state.profile.score, detail.cutoff_2026);
+  const tier = getMatchTier(deltaNum);
+  const meta = getCompareMeta(detail);
+  const hasRoadmap = APP_CONFIG.ROADMAP_SUPPORTED_CODES.includes(shortCode);
+
+  return `
+    <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+      <span class="badge-hust">BKA · HUST</span>
+      <span class="major-short-pill">${escapeHtml(shortCode)}</span>
+      <span class="badge ${tier.badgeClass}">${escapeHtml(tier.label)}</span>
+      ${provenanceBadgeHtml(detail.cutoff_2026_provenance)}
+    </div>
+
+    <div class="metric-strip" style="margin-top:12px;">
+      <div class="metric-cell">
+        <span class="metric-label">Chuẩn 2026</span>
+        <span class="metric-val tabular">${fmtScore(detail.cutoff_2026)} đ</span>
+      </div>
+      <div class="metric-cell">
+        <span class="metric-label">Điểm của bạn</span>
+        <span class="metric-val tabular">${fmtScore(state.profile.score)} đ</span>
+      </div>
+      <div class="metric-cell">
+        <span class="metric-label">Chênh lệch &Delta;</span>
+        <span class="metric-val tabular ${tier.badgeClass}-text">${escapeHtml(deltaLabel)}</span>
+      </div>
+    </div>
+
+    <div class="card-actions" style="margin-top:10px;padding-top:0;flex-wrap:wrap;">
+      <button type="button" class="btn btn-primary btn-sm" data-drawer-roadmap="${escapeHtml(shortCode)}">
+        ${hasRoadmap ? `Xem lộ trình 4 năm (${escapeHtml(shortCode)}) →` : 'Xem lộ trình mẫu (IT1/IT2/ET1) →'}
+      </button>
+      <button type="button" class="btn ${state.compareIds.includes(shortCode) ? 'btn-in-compare' : 'btn-outline'} btn-sm" data-action="toggle-compare" data-major-id="${escapeHtml(shortCode)}">
+        ${state.compareIds.includes(shortCode) ? '✓ Đã chọn so sánh' : '+ So sánh'}
+      </button>
+    </div>
+
+    <div class="drawer-section">
+      <h3>Biểu đồ điểm chuẩn thực tế 2022–2026</h3>
+      ${renderCutoffTrendChart({
+        history: detail.history,
+        student_score: state.profile.score,
+      })}
+    </div>
+
+    <div class="drawer-section">
+      <h3>Thông tin tuyển sinh HUST</h3>
+      <div class="formula-steps">
+        <div class="formula-step"><span>Mã ngành tuyển sinh</span><strong class="tabular">${escapeHtml(detail.major_code)} (${escapeHtml(shortCode)})</strong></div>
+        <div class="formula-step"><span>Tổ hợp xét tuyển</span><strong>${escapeHtml((detail.exam_blocks || []).join(', '))}</strong></div>
+        <div class="formula-step"><span>Chỉ tiêu tham khảo</span><strong class="tabular">${escapeHtml(detail.quota_2026)} SV</strong></div>
+        <div class="formula-step"><span>Học phí dự kiến / năm</span><strong class="tabular">${fmtTuition(detail.tuition_m)}</strong></div>
+        ${detail.dgtd_tsa_cutoff ? `<div class="formula-step"><span>Ngưỡng ĐGTD TSA tham khảo</span><strong class="tabular">${escapeHtml(detail.dgtd_tsa_cutoff)} / 100</strong></div>` : ''}
+        <div class="formula-step"><span>Lương khởi điểm tham khảo</span><strong>${escapeHtml(meta.salary)}</strong></div>
+        <div class="formula-step"><span>Mã Holland phù hợp</span><strong>${escapeHtml((detail.holland_codes || []).join(' · '))}</strong></div>
+        <div class="formula-step"><span>Nguồn số liệu</span><span style="text-align:right;font-size:0.82rem;">${escapeHtml(detail.data_source_2026)}</span></div>
+      </div>
+      <div style="margin-top:10px;font-size:0.86rem;">
+        <strong>Cơ hội nghề nghiệp:</strong> ${escapeHtml((detail.career_paths || []).join(' · '))}
+      </div>
+      <div style="margin-top:8px;">
+        <a href="https://hust.edu.vn" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-xs">Cổng thông tin tuyển sinh HUST ↗</a>
+      </div>
+    </div>
+
+    ${Array.isArray(detail.alternatives) && detail.alternatives.length ? `
+      <div class="drawer-section">
+        <h3>Ngành HUST tương tự</h3>
+        <div class="alt-list">
+          ${detail.alternatives.map((a) => `
+            <button type="button" class="alt-item-btn" data-action="open-major" data-major-id="${escapeHtml(a.major_id)}">
+              <div>
+                <strong>${escapeHtml(a.short_code)} · ${escapeHtml(a.major_name)}</strong>
+                <div class="metric-sub">${escapeHtml(a.category)} · ${fmtTuition(a.tuition_m)}</div>
+              </div>
+              <div style="text-align:right;">
+                <div class="tabular"><strong>${fmtScore(a.cutoff_2026)} đ</strong></div>
+                <div class="metric-sub">${escapeHtml(a.delta_label || '')}</div>
+              </div>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    ` : ''}
+  `;
+}
+
+/* ============================================================================
+   TAB 2: QUY ĐỔI ĐIỂM (#converter — HUST ONLY: THPT, TSA, IELTS 5.5–8.0+, Taper)
    ============================================================================ */
 export function renderConverterTab(state) {
   const c = state.converter;
   const res = state.converterResult;
-  const blockObj = EXAM_BLOCKS.find((b) => b.code === c.exam_block) || EXAM_BLOCKS[0];
-
-  const methods = [
-    { id: 'THPT', name: 'THPT', scale: 'Thang 30' },
-    { id: 'HSA', name: 'ĐGNL HSA', scale: 'ĐHQGHN /150' },
-    { id: 'V-ACT', name: 'ĐGNL V-ACT', scale: 'ĐHQG-HCM /1200' },
-    { id: 'TSA', name: 'ĐGTD TSA', scale: 'Bách khoa /100' },
-    { id: 'HOC_BA', name: 'Học bạ', scale: '6 HK /30' },
-  ];
-
-  const maxMap = { THPT: 30, HSA: 150, 'V-ACT': 1200, TSA: 100, HOC_BA: 30 };
-  const stepMap = { THPT: 0.05, HSA: 1, 'V-ACT': 5, TSA: 0.5, HOC_BA: 0.1 };
-
-  const base30 = Number(res?.converted_base_30 ?? 0);
-  const taperPct = base30 <= 22.5 ? 0 : Math.min(100, ((base30 - 22.5) / 7.5) * 100);
-  const taperRatioPct = Math.round(Number(res?.taper_ratio ?? 1) * 100);
-  const blockStats = res?.block_stats_2026 || null;
+  const blockObj = HUST_EXAM_BLOCKS.find((b) => b.code === c.exam_block) || HUST_EXAM_BLOCKS[1];
+  const activeMethod = c.method === 'TSA' ? 'TSA' : 'THPT';
+  const taperPct = res ? Math.round((res.taper_ratio || 0) * 100) : 100;
 
   return `
-    <div class="section-header">
-      <div>
-        <h1>Quy đổi Điểm Đa phương thức &amp; Ưu tiên Bộ GD&amp;ĐT</h1>
-        <p class="section-subtitle">Áp dụng chính xác công thức giảm dần điểm ưu tiên từ mốc <strong>22.50 điểm</strong>, phổ điểm THPT 2026 và quy định mới <strong>Thông tư 06/2026/TT-BGDĐT</strong>.</p>
-      </div>
+    <div class="page-head">
+      <h1>Quy đổi điểm &amp; Tính điểm ưu tiên HUST</h1>
+      <p class="metric-sub">Quy tắc quy đổi tham khảo — Đề án tuyển sinh HUST (Prototype v1): Hỗ trợ THPT thang 30, ĐGTD TSA (/100), IELTS 5.5–8.0+ và ưu tiên giảm dần từ mốc 22.50.</p>
     </div>
 
-    <div class="info-banner">
-      <div style="font-size:1.15rem;line-height:1;">📋</div>
+    <div class="disclaimer-c12">
       <div>
-        <strong>Quy chế mới 2026 (Thông tư 06/2026/TT-BGDĐT):</strong> Bắt buộc quy đổi bách phân vị tương đương giữa tối đa <strong>5 phương thức</strong>; xét <strong>Học bạ</strong> phải dùng đủ 6 học kỳ (Toán hoặc Văn &ge; 1/3 trọng số) kèm sàn 3 môn thi tốt nghiệp THPT tối thiểu <strong>15.0/30</strong> (mốc tham khảo an toàn <strong>16.0/30</strong>); chứng chỉ ngoại ngữ (IELTS) chỉ quy đổi điểm Tiếng Anh <em>hoặc</em> cộng khuyến khích (&le; <strong>1.5/30</strong>, không cộng lặp, tổng điểm cộng &le; <strong>3.0/30</strong>); đăng ký tối đa <strong>15 NV</strong> (Sư phạm NV1–NV5).
+        <strong>Quy tắc quy đổi tham khảo — Đề án tuyển sinh HUST (Prototype v1):</strong>
+        Chỉ quy đổi điểm môn Tiếng Anh từ <strong>IELTS (5.5–8.0+)</strong> <em>HOẶC</em> cộng điểm khuyến khích — <strong>không cộng lặp</strong>; tổng điểm cộng không vượt quá <strong>3.0/30</strong>. Điểm ưu tiên khu vực/đối tượng giảm tuyến tính từ ngưỡng <strong>22.50 điểm</strong>.
       </div>
     </div>
 
     <div class="two-col-layout">
       <div class="card">
-        <h3 style="margin-bottom:12px;">1. Chọn phương thức xét tuyển</h3>
-        <div class="method-tabs" id="conv-method-tabs">
-          ${methods.map((m) => `
-            <button type="button" class="method-btn ${c.method === m.id ? 'active' : ''}" data-conv-method="${m.id}">
-              <strong>${m.name}</strong>
-              <span>${m.scale}</span>
-            </button>
-          `).join('')}
+        <h3 style="margin-bottom:12px;">Chọn phương thức xét tuyển HUST</h3>
+        <div class="method-tabs" style="grid-template-columns:repeat(2,1fr);margin-bottom:14px;">
+          <button type="button" class="method-tab ${activeMethod === 'THPT' ? 'active' : ''}" data-conv-method="THPT">
+            <strong>THPT Thang 30</strong>
+            <span class="metric-sub">Tổng 3 môn hoặc nhập lẻ</span>
+          </button>
+          <button type="button" class="method-tab ${activeMethod === 'TSA' ? 'active' : ''}" data-conv-method="TSA">
+            <strong>ĐGTD TSA Bách khoa</strong>
+            <span class="metric-sub">Thang điểm /100</span>
+          </button>
         </div>
 
-        <form id="converter-form" style="display:flex;flex-direction:column;gap:14px;">
+        <form id="converter-form" class="stack-md" novalidate>
           <div class="form-grid-2">
             <label class="field-label">
               <span>Khối tổ hợp tham chiếu</span>
-              <select id="conv-block" class="input-control">
-                ${EXAM_BLOCKS.map((b) => `<option value="${b.code}" ${c.exam_block === b.code ? 'selected' : ''}>${escapeHtml(b.label)}</option>`).join('')}
+              <select id="conv-block-select" class="input-control">
+                ${HUST_EXAM_BLOCKS.map((b) => `<option value="${b.code}" ${c.exam_block === b.code ? 'selected' : ''}>${escapeHtml(b.label)}</option>`).join('')}
               </select>
             </label>
-
             <label class="field-label">
-              <span>Điểm thô (${escapeHtml(c.method)} / ${maxMap[c.method]})</span>
-              <input type="number" id="conv-raw-score" class="input-control tabular" min="0" max="${maxMap[c.method]}" step="${stepMap[c.method]}" value="${escapeHtml(c.raw_score)}" required />
+              <span>Chứng chỉ IELTS Academic (5.5–8.0+)</span>
+              <select id="conv-ielts-select" class="input-control">
+                ${IELTS_OPTIONS_HUST.map((o) => `<option value="${o.value}" ${String(c.ielts_band || '') === o.value ? 'selected' : ''}>${o.label}</option>`).join('')}
+              </select>
             </label>
           </div>
 
-          ${(c.method === 'THPT' || c.method === 'HOC_BA') ? `
-            <div class="sub-well">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                <span style="font-size:0.8rem;font-weight:700;color:var(--color-secondary);">Hoặc nhập chi tiết 3 môn khối ${escapeHtml(blockObj.code)}</span>
-                <label style="font-size:0.78rem;display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
-                  <input type="checkbox" id="conv-use-subjects" ${c.use_subjects ? 'checked' : ''} /> Dùng điểm 3 môn
-                </label>
-              </div>
+          ${activeMethod === 'THPT' ? `
+            <label class="lead-consent-row">
+              <input type="checkbox" id="conv-use-subjects" ${c.use_subjects ? 'checked' : ''} />
+              <span>Dùng điểm 3 môn riêng lẻ (tự động quy đổi điểm Tiếng Anh bằng IELTS nếu cao hơn)</span>
+            </label>
+            ${c.use_subjects ? `
               <div class="form-grid-3">
-                ${blockObj.subjects.map((subj, idx) => `
+                ${blockObj.subjects.map((sub, i) => `
                   <label class="field-label">
-                    <span>${escapeHtml(subj)} (/10)</span>
-                    <input type="number" class="input-control tabular conv-subj-input" data-subj-idx="${idx}" min="0" max="10" step="0.1" value="${escapeHtml(c.subject_scores[idx])}" ${c.use_subjects ? '' : 'disabled'} />
+                    <span>${escapeHtml(sub)} (/10)</span>
+                    <input type="number" class="input-control tabular" data-subject-idx="${i}" min="0" max="10" step="0.25" value="${escapeHtml(c.subject_scores[i] ?? 8.0)}" />
                   </label>
                 `).join('')}
               </div>
-            </div>
-          ` : ''}
+            ` : `
+              <label class="field-label">
+                <span>Tổng điểm 3 môn gốc (${escapeHtml(blockObj.code)}, thang 30)</span>
+                <input type="number" id="conv-raw-score" class="input-control tabular" min="0" max="30" step="0.01" value="${escapeHtml(c.raw_score)}" />
+              </label>
+            `}
+          ` : `
+            <label class="field-label">
+              <span>Điểm Đánh giá tư duy TSA (thang 100)</span>
+              <input type="number" id="conv-raw-score" class="input-control tabular" min="0" max="100" step="0.1" value="${escapeHtml(c.raw_score)}" />
+            </label>
+          `}
 
           <div class="form-grid-2">
             <label class="field-label">
-              <span>Khu vực ưu tiên (Bộ GD&amp;ĐT)</span>
-              <select id="conv-region" class="input-control">
-                <option value="KV1" ${c.region_code === 'KV1' ? 'selected' : ''}>KV1 (+0.75 điểm)</option>
-                <option value="KV2-NT" ${c.region_code === 'KV2-NT' ? 'selected' : ''}>KV2-NT (+0.50 điểm)</option>
-                <option value="KV2" ${c.region_code === 'KV2' ? 'selected' : ''}>KV2 (+0.25 điểm)</option>
-                <option value="KV3" ${c.region_code === 'KV3' ? 'selected' : ''}>KV3 (+0.00 điểm)</option>
+              <span>Khu vực ưu tiên</span>
+              <select id="conv-region-select" class="input-control">
+                <option value="KV1" ${c.region_code === 'KV1' ? 'selected' : ''}>KV1 (+0.75 đ)</option>
+                <option value="KV2-NT" ${c.region_code === 'KV2-NT' ? 'selected' : ''}>KV2-NT (+0.50 đ)</option>
+                <option value="KV2" ${c.region_code === 'KV2' ? 'selected' : ''}>KV2 (+0.25 đ)</option>
+                <option value="KV3" ${c.region_code === 'KV3' ? 'selected' : ''}>KV3 (+0.00 đ)</option>
               </select>
             </label>
-
             <label class="field-label">
               <span>Đối tượng ưu tiên</span>
-              <select id="conv-policy" class="input-control">
-                <option value="NONE" ${c.policy_code === 'NONE' ? 'selected' : ''}>Không thuộc đối tượng (0.00)</option>
-                <option value="UT2" ${c.policy_code === 'UT2' ? 'selected' : ''}>Nhóm UT2 — Đối tượng 05–07 (+1.00)</option>
-                <option value="UT1" ${c.policy_code === 'UT1' ? 'selected' : ''}>Nhóm UT1 — Đối tượng 01–04 (+2.00)</option>
+              <select id="conv-policy-select" class="input-control">
+                <option value="NONE" ${c.policy_code === 'NONE' ? 'selected' : ''}>Không (0.00 đ)</option>
+                <option value="UT2" ${c.policy_code === 'UT2' ? 'selected' : ''}>UT2 — ĐT 05–07 (+1.00 đ)</option>
+                <option value="UT1" ${c.policy_code === 'UT1' ? 'selected' : ''}>UT1 — ĐT 01–04 (+2.00 đ)</option>
               </select>
             </label>
           </div>
 
-          <label class="field-label">
-            <span>Chứng chỉ IELTS Academic (tùy chọn — theo Thông tư 06/2026 không cộng lặp)</span>
-            <select id="conv-ielts" class="input-control">
-              <option value="" ${!c.ielts_band ? 'selected' : ''}>Không sử dụng IELTS</option>
-              ${[5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5].map((band) => `<option value="${band}" ${Number(c.ielts_band) === band ? 'selected' : ''}>IELTS ${band === 8.5 ? '8.5+' : band.toFixed(1)}</option>`).join('')}
-            </select>
-          </label>
-
-          <button type="submit" class="btn btn-primary" ${state.loading.converter ? 'disabled' : ''}>${state.loading.converter ? 'Đang quy đổi...' : 'Tính điểm xét tuyển'}</button>
+          <button type="submit" class="btn btn-primary">Tính điểm &amp; Quy đổi</button>
         </form>
       </div>
 
       <div class="card">
-        ${state.errors.converter ? `<div class="warning-banner">${escapeHtml(state.errors.converter)}</div>` : ''}
-        ${res?.hoc_ba_floor_warning ? `<div class="caution-banner">⚠️ ${escapeHtml(res.hoc_ba_floor_warning)}</div>` : ''}
+        <h3 style="margin-bottom:12px;">Kết quả quy đổi tham khảo</h3>
         ${res ? `
-          <div class="converter-hero-score">
-            <div>
-              <div style="font-size:0.78rem;font-weight:700;color:var(--color-text-muted);text-transform:uppercase;">Điểm xét tuyển cuối cùng</div>
-              <div class="final-score-big tabular">${fmtScore(res.final_score)} <span style="font-size:1rem;font-weight:600;color:var(--color-text-muted);">/ 30</span></div>
-              <div style="font-size:0.82rem;color:var(--color-accent);font-weight:700;margin-top:4px;">
-                Ước tính Top ${Number(res.top_percent ?? 0).toFixed(1)}% phổ điểm THPT 2026 (${escapeHtml(c.exam_block)})
-              </div>
-              ${blockStats ? `<div class="metric-sub tabular" style="margin-top:2px;">Phổ điểm 2026 khối ${escapeHtml(c.exam_block)}: ${blockStats.candidate_count ? `${fmtInt(blockStats.candidate_count)} thí sinh · ` : ''}TB ${fmtScore(blockStats.mean)}đ</div>` : ''}
-            </div>
-            <button type="button" class="btn btn-primary" id="apply-converted-score-btn">Dùng điểm này để Dự đoán 2027 →</button>
+          <div class="result-highlight">
+            <span class="metric-label">Điểm xét tuyển tham khảo cuối cùng</span>
+            <div class="result-big-score tabular">${fmtScore(res.final_score)} <span>/ 30</span></div>
+            <div class="metric-sub">Quy đổi từ ${activeMethod === 'TSA' ? `TSA ${fmtScore(res.raw_score, 1)}/100` : `THPT ${fmtScore(res.converted_base_30)}/30`}</div>
           </div>
 
-          <h3 style="margin-bottom:6px;">Diễn giải công thức giảm dần ưu tiên Bộ GD&amp;ĐT</h3>
-          <p class="section-subtitle" style="margin-top:0;">Từ mốc 22.50 trở lên: <code>Ưu tiên thực nhận = ((30 - Điểm gốc) / 7.5) × Tổng ưu tiên</code></p>
-
-          <div class="taper-meter">
-            <div style="display:flex;justify-content:space-between;font-size:0.76rem;color:var(--color-text-muted);">
-              <span>22.50 (Giữ 100%)</span>
-              <span>Hiện tại: <strong class="tabular">${taperRatioPct}%</strong> mức ưu tiên</span>
-              <span>30.00 (Còn 0%)</span>
-            </div>
-            <div class="taper-bar">
-              <div class="taper-marker" style="left:${taperPct.toFixed(1)}%;"></div>
-            </div>
+          <div class="formula-steps" style="margin-top:14px;">
+            <div class="formula-step"><span>1. Điểm gốc quy về thang 30</span><strong class="tabular">${fmtScore(res.converted_base_30)} đ</strong></div>
+            <div class="formula-step"><span>2. Tổng ưu tiên gốc (${escapeHtml(res.region_code)} / ${escapeHtml(res.policy_code)})</span><strong class="tabular">+${fmtScore(res.raw_bonus)} đ</strong></div>
+            <div class="formula-step"><span>3. Công thức giảm tuyến tính từ 22.50</span><strong class="tabular">${res.converted_base_30 >= 22.5 ? `((30 - ${fmtScore(res.converted_base_30)}) / 7.5) × ${fmtScore(res.raw_bonus)}` : 'Giữ nguyên 100%'}</strong></div>
+            <div class="formula-step"><span>4. Ưu tiên thực nhận (hệ số ${taperPct}%)</span><strong class="tabular" style="color:var(--color-primary);">+${fmtScore(res.effective_bonus)} đ</strong></div>
           </div>
 
-          <div class="formula-steps">
-            <div class="formula-step">
-              <span>Điểm quy đổi thang 30 (chưa cộng ưu tiên)</span>
-              <strong class="tabular">${fmtScore(res.converted_base_30)} đ</strong>
+          <h4 style="margin:16px 0 8px;">Bảng quy đổi tương đương (THPT &harr; TSA)</h4>
+          <div class="equiv-grid" style="grid-template-columns:repeat(2,1fr);">
+            <div class="equiv-card">
+              <span class="metric-label">THPT Thang 30</span>
+              <strong class="tabular">${fmtScore(res.equivalents.thpt)} / 30</strong>
             </div>
-            <div class="formula-step">
-              <span>Tổng điểm ưu tiên gốc (Khu vực + Đối tượng)</span>
-              <strong class="tabular">+${fmtScore(res.raw_bonus)} đ</strong>
-            </div>
-            <div class="formula-step">
-              <span>Hệ số giảm tuyến tính (Taper Ratio)</span>
-              <strong class="tabular">${(Number(res.taper_ratio ?? 1) * 100).toFixed(1)}%</strong>
-            </div>
-            <div class="formula-step">
-              <span>Điểm ưu tiên bị giảm trừ (trên 22.50)</span>
-              <strong class="tabular" style="color:var(--reach-text);">-${fmtScore(res.tapered_loss)} đ</strong>
-            </div>
-            <div class="formula-step" style="background:var(--safe-surface);border:1px solid var(--safe-border);">
-              <span style="color:var(--safe-text);font-weight:700;">Điểm ưu tiên thực nhận</span>
-              <strong class="tabular" style="color:var(--safe-text);">+${fmtScore(res.effective_bonus)} đ</strong>
+            <div class="equiv-card">
+              <span class="metric-label">ĐGTD TSA Bách khoa</span>
+              <strong class="tabular">${fmtScore(res.equivalents.tsa, 2)} / 100</strong>
             </div>
           </div>
 
-          ${res.ielts_applied ? `
-            <div class="sub-well" style="margin-top:12px;">
-              <strong style="color:var(--color-accent);">IELTS ${escapeHtml(res.ielts_applied.label || res.ielts_applied.band)}:</strong>
-              ${res.ielts_applied.english_10 !== null && res.ielts_applied.english_10 !== undefined
-                ? `Quy đổi <strong>${fmtScore(res.ielts_applied.english_10, 1)}</strong> điểm Tiếng Anh · Điểm cộng tham khảo (Thông tư 06/2026 không cộng lặp, trần chứng chỉ &le;1.5đ): <strong>+${fmtScore(res.ielts_applied.bonus_30)}</strong>.`
-                : 'Chưa đủ ngưỡng quy đổi điểm Tiếng Anh.'}
-              ${res.ielts_applied.note ? `<div class="metric-sub" style="margin-top:4px;">${escapeHtml(res.ielts_applied.note)}</div>` : ''}
-            </div>
-          ` : ''}
+          <div class="sub-well" style="margin-top:12px;font-size:0.84rem;">${escapeHtml(res.explanation_vi)}</div>
 
-          ${res.explanation_vi ? `<p style="font-size:0.84rem;color:var(--color-text-muted);margin:12px 0 0;">${escapeHtml(res.explanation_vi)}</p>` : ''}
-
-          <div style="margin-top:16px;">
-            <h3>Bảng quy đổi tương đương đa phương thức (Phổ điểm 2026)</h3>
-            <div class="equiv-grid">
-              <div class="equiv-box">
-                <div class="equiv-name">THPT /30</div>
-                <div class="equiv-val tabular">${fmtScore(res.equivalents?.thpt)}</div>
-              </div>
-              <div class="equiv-box">
-                <div class="equiv-name">ĐGNL HSA /150</div>
-                <div class="equiv-val tabular">${fmtScore(res.equivalents?.hsa, 1)}</div>
-              </div>
-              <div class="equiv-box">
-                <div class="equiv-name">V-ACT /1200</div>
-                <div class="equiv-val tabular">${fmtScore(res.equivalents?.vact, 0)}</div>
-              </div>
-              <div class="equiv-box">
-                <div class="equiv-name">ĐGTD TSA /100</div>
-                <div class="equiv-val tabular">${fmtScore(res.equivalents?.tsa, 1)}</div>
-              </div>
-            </div>
-          </div>
-        ` : '<div class="loading-box">Nhập điểm và nhấn "Tính điểm xét tuyển" để xem kết quả chi tiết.</div>'}
+          <button type="button" class="btn btn-primary" style="width:100%;margin-top:14px;" id="conv-apply-predict-btn">
+            Dùng điểm này để Gợi ý ngành HUST →
+          </button>
+        ` : '<div class="sub-well">Nhấn "Tính điểm &amp; Quy đổi" để xem kết quả chi tiết.</div>'}
       </div>
     </div>
   `;
 }
 
 /* ============================================================================
-   TAB 3: HƯỚNG NGHIỆP & AI (career)
+   TAB 3: LỘ TRÌNH 4 NĂM (#roadmap — IT1, IT2, ET1 × 8 HK, C51–C52)
    ============================================================================ */
-function renderAdvisorChatMessages(messages, state) {
+export function renderRoadmapTab(state) {
+  const selectedCode = ROADMAP_DATA.majors[state.roadmapMajor] ? state.roadmapMajor : 'IT1';
+  const major = ROADMAP_DATA.majors[selectedCode];
+  const categories = ROADMAP_DATA.meta.categories;
+  const activeCatFilter = state.roadmapCatFilter || 'ALL';
+
+  const byYear = [1, 2, 3, 4].map((yr) => ({
+    year: yr,
+    semesters: major.semesters.filter((s) => s.year === yr),
+  }));
+
+  const majorLookup = (state.allHustMajors || []).find((m) => m.short_code === selectedCode);
+
+  return `
+    <div class="page-head">
+      <h1>Mô phỏng Lộ trình học tập 4 năm (HUST)</h1>
+      <p class="metric-sub">${escapeHtml(ROADMAP_DATA.meta.sourceNote)}</p>
+    </div>
+
+    <div class="roadmap-selector" role="tablist" aria-label="Chọn ngành mô phỏng lộ trình">
+      ${['IT1', 'IT2', 'ET1'].map((code) => {
+        const m = ROADMAP_DATA.majors[code];
+        const info = (state.allHustMajors || []).find((x) => x.short_code === code);
+        return `
+          <button type="button" class="roadmap-major-btn ${selectedCode === code ? 'active' : ''}" data-roadmap-major="${code}">
+            <span class="roadmap-major-code">${code} · ${escapeHtml(m.holland)}</span>
+            <span class="roadmap-major-name">${escapeHtml(m.name)}</span>
+            <span class="roadmap-major-meta">${escapeHtml(m.totalCredits)} TC · ${escapeHtml(m.duration)}${info ? ` · Chuẩn 2026: ${fmtScore(info.cutoff_2026)} đ` : ''}</span>
+          </button>
+        `;
+      }).join('')}
+    </div>
+
+    <div class="roadmap-legend" role="group" aria-label="Lọc theo khối kiến thức">
+      <button type="button" class="legend-pill-btn ${activeCatFilter === 'ALL' ? 'active' : ''}" data-roadmap-cat="ALL">Tất cả khối kiến thức</button>
+      ${Object.entries(categories).map(([key, cat]) => `
+        <button type="button" class="legend-pill-btn ${activeCatFilter === key ? 'active' : ''}" data-roadmap-cat="${key}">
+          <span class="legend-dot" style="background:${cat.color};"></span>
+          <span>${escapeHtml(cat.label)}</span>
+        </button>
+      `).join('')}
+    </div>
+
+    <div class="senior-callout">
+      <div class="senior-callout-title">Góc nhìn thực tế từ sinh viên khóa trước — ${escapeHtml(major.code)} (${escapeHtml(major.name)})</div>
+      <p>${escapeHtml(major.seniorOverview)}</p>
+      <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:12px;font-size:0.8rem;color:var(--color-text-muted);">
+        <span>Đơn vị: <strong>${escapeHtml(major.school)}</strong></span>
+        <span>Tổng tín chỉ: <strong>${escapeHtml(major.totalCredits)} TC</strong></span>
+        ${majorLookup ? `<span>Điểm chuẩn 2026: <strong class="tabular">${fmtScore(majorLookup.cutoff_2026)} đ</strong></span>` : ''}
+        <span>Bấm vào từng môn học để xem đủ <strong>3 giải đáp C52</strong></span>
+      </div>
+    </div>
+
+    <div class="roadmap-grid">
+      ${byYear.map((yrObj) => `
+        <div class="roadmap-year-col">
+          <div class="roadmap-year-header">
+            <span>Năm ${yrObj.year}</span>
+            <span>HK${yrObj.semesters[0]?.semester}–HK${yrObj.semesters[1]?.semester}</span>
+          </div>
+          ${yrObj.semesters.map((sem) => `
+            <div class="semester-box">
+              <div class="semester-title">
+                <span>${escapeHtml(sem.title)}</span>
+                <span class="tabular">${sem.courses.reduce((sum, c) => sum + c.credits, 0)} TC</span>
+              </div>
+              ${sem.courses.map((course) => {
+                const cat = categories[course.category] || { color: '#64748b', label: course.category };
+                const dimmed = activeCatFilter !== 'ALL' && activeCatFilter !== course.category;
+                return `
+                  <button type="button" class="course-chip ${dimmed ? 'dimmed' : ''}" style="--course-cat-color:${cat.color};" data-course-code="${escapeHtml(course.code)}" data-course-major="${selectedCode}" data-course-sem="${sem.semester}">
+                    <span class="course-chip-top">
+                      <span class="course-code">${escapeHtml(course.code)}</span>
+                      <span class="course-tc tabular">${course.credits} TC · ${renderStars(course.difficulty)}</span>
+                    </span>
+                    <span class="course-name">${escapeHtml(course.name)}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          `).join('')}
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+export function renderCourseModalContent(course, major, semesterTitle) {
+  const cat = ROADMAP_DATA.meta.categories[course.category] || { label: course.category, color: '#dc2626' };
+  return `
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+      <span class="badge" style="background:${cat.color}20;color:${cat.color};border:1px solid ${cat.color}55;">${escapeHtml(cat.label)}</span>
+      <span class="meta-tag tabular">${course.credits} tín chỉ</span>
+      <span class="meta-tag">${escapeHtml(semesterTitle)} · ${escapeHtml(major.code)}</span>
+    </div>
+
+    <div class="c52-block">
+      <div class="c52-label">1. Môn này học gì?</div>
+      <p style="margin:0;font-size:0.92rem;">${escapeHtml(course.whatItTeaches)}</p>
+    </div>
+
+    <div class="c52-block">
+      <div class="c52-label">2. Độ khó thực tế</div>
+      <div style="font-size:1rem;font-weight:700;color:#d97706;margin-bottom:4px;">${renderStars(course.difficulty)} <span style="font-size:0.84rem;color:var(--color-text-muted);">(${course.difficulty}/5)</span></div>
+      <p style="margin:0;font-size:0.9rem;">${escapeHtml(course.difficultyNote)}</p>
+    </div>
+
+    <div class="c52-block">
+      <div class="c52-label">3. Ứng dụng vào nghề gì?</div>
+      <p style="margin:0;font-size:0.92rem;">${escapeHtml(course.careerApp)}</p>
+    </div>
+
+    <div class="senior-callout" style="margin-bottom:0;">
+      <div class="senior-callout-title">Góc nhìn thực tế từ sinh viên khóa trước</div>
+      <p>${escapeHtml(course.seniorTip)}</p>
+    </div>
+  `;
+}
+
+/* ============================================================================
+   TAB 4: SO SÁNH NGÀNH (#compare — 7 Criteria C32 + Auto-Highlight C33)
+   ============================================================================ */
+export function renderCompareTab(state) {
+  const allMajors = state.allHustMajors || [];
+  const cmp = state.compareData;
+  const majors = cmp?.majors || [];
+  const availableToAdd = allMajors.filter((m) => !state.compareIds.includes(m.short_code));
+
+  // Compute C33 highlight thresholds
+  const cutoffs26 = majors.map((m) => Number(m.cutoff_2026));
+  const cutoffSpread = cutoffs26.length >= 2 ? Math.max(...cutoffs26) - Math.min(...cutoffs26) : 0;
+  const highlightCutoff = cutoffSpread >= 1.0;
+
+  const tuitions = majors.map((m) => Number(m.tuition_m));
+  const tuitionSpreadPct = tuitions.length >= 2 && Math.min(...tuitions) > 0
+    ? (Math.max(...tuitions) - Math.min(...tuitions)) / Math.min(...tuitions)
+    : 0;
+  const highlightTuition = tuitionSpreadPct >= 0.2;
+
+  const metas = majors.map((m) => getCompareMeta(m));
+  const creditNums = metas.map((mt) => Number(mt.creditsNum || 132));
+  const highlightCredits = creditNums.length >= 2 && (Math.max(...creditNums) - Math.min(...creditNums) >= 3);
+  const highlightKeyDiff = majors.length >= 2;
+
+  const rows = [
+    {
+      label: '1. Điểm chuẩn lịch sử (2022–2026)',
+      diff: highlightCutoff,
+      diffNote: highlightCutoff ? `Chênh ${cutoffSpread.toFixed(2)} đ` : '',
+      render: (m) => {
+        const histLine = (m.history || [])
+          .filter((h) => Number(h.year) <= 2026)
+          .sort((a, b) => a.year - b.year)
+          .map((h) => `<span class="tabular" style="display:inline-block;margin-right:8px;font-size:0.8rem;">${h.year}: <strong>${fmtScore(h.cutoff)}</strong></span>`)
+          .join('');
+        const { deltaLabel } = computeMatchDelta(state.profile.score, m.cutoff_2026);
+        return `
+          <div style="font-size:1rem;font-weight:800;color:var(--color-primary);" class="tabular">2026: ${fmtScore(m.cutoff_2026)} đ</div>
+          <div class="metric-sub" style="margin:3px 0 6px;">So với bạn (${fmtScore(state.profile.score)}): <strong>${escapeHtml(deltaLabel)}</strong></div>
+          <div>${histLine}</div>
+        `;
+      },
+    },
+    {
+      label: '2. Học phí dự kiến / năm',
+      diff: highlightTuition,
+      diffNote: highlightTuition ? `Chênh ${(tuitionSpreadPct * 100).toFixed(0)}%` : '',
+      render: (m) => `<strong class="tabular">${fmtTuition(m.tuition_m)}</strong><div class="metric-sub">Tham khảo Đề án HUST</div>`,
+    },
+    {
+      label: '3. Tín chỉ đại cương / chuyên ngành',
+      diff: highlightCredits,
+      diffNote: highlightCredits ? 'Khác hệ đào tạo' : '',
+      render: (_m, i) => escapeHtml(metas[i].credits),
+    },
+    {
+      label: '4. Điểm khác biệt chính',
+      diff: highlightKeyDiff,
+      diffNote: highlightKeyDiff ? 'Trọng tâm CTĐT' : '',
+      render: (_m, i) => escapeHtml(metas[i].keyDifference),
+    },
+    {
+      label: '5. Vị trí việc làm tiêu biểu',
+      diff: false,
+      render: (_m, i) => escapeHtml(metas[i].jobs),
+    },
+    {
+      label: '6. Mức lương khởi điểm tham khảo',
+      diff: false,
+      render: (_m, i) => `<strong>${escapeHtml(metas[i].salary)}</strong>`,
+    },
+    {
+      label: '7. Cơ hội học bổng / Chứng chỉ',
+      diff: false,
+      render: (_m, i) => escapeHtml(metas[i].scholarship),
+    },
+  ];
+
+  return `
+    <div class="page-head">
+      <h1>So sánh song song ngành HUST (2–3 ngành)</h1>
+      <p class="metric-sub">Đối chiếu trực diện 7 tiêu chí cốt lõi &amp; biểu đồ điểm chuẩn thực tế 2022–2026, tự động làm nổi bật các khác biệt lớn.</p>
+    </div>
+
+    ${renderDisclaimerBanner()}
+
+    <div class="card" style="margin-bottom:16px;">
+      <div class="compare-toolbar">
+        <div class="compare-slots">
+          <strong style="font-size:0.86rem;">Đang chọn (${state.compareIds.length}/${APP_CONFIG.MAX_COMPARE}):</strong>
+          ${state.compareIds.map((code) => `
+            <span class="compare-selected-chip">
+              <span>${escapeHtml(code)}</span>
+              <button type="button" class="compare-chip-remove" data-remove-compare="${escapeHtml(code)}" aria-label="Gỡ ${escapeHtml(code)}">&times;</button>
+            </span>
+          `).join('')}
+          ${state.compareIds.length < APP_CONFIG.MAX_COMPARE && availableToAdd.length ? `
+            <select id="compare-add-select" class="input-control" style="width:auto;min-width:210px;">
+              <option value="">+ Thêm ngành HUST...</option>
+              ${availableToAdd.map((m) => `<option value="${escapeHtml(m.short_code)}">${escapeHtml(m.short_code)} — ${escapeHtml(m.major_name)}</option>`).join('')}
+            </select>
+          ` : ''}
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" id="compare-print-btn">In / Xuất bảng so sánh</button>
+      </div>
+    </div>
+
+    ${majors.length === 0 ? `
+      <div class="empty-state">
+        <h3>Chưa có ngành nào trong bảng so sánh</h3>
+        <p class="metric-sub">Hãy chọn tối đa 3 ngành HUST ở thanh công cụ phía trên để đối chiếu ngay.</p>
+      </div>
+    ` : `
+      <div class="card" style="margin-bottom:16px;">
+        <h3 style="margin-bottom:10px;">Biểu đồ xu hướng điểm chuẩn thực tế 2022–2026</h3>
+        ${renderMultiMajorTrendChart({
+          years: APP_CONFIG.DATA_YEARS,
+          majors,
+          student_score: state.profile.score,
+        })}
+      </div>
+
+      <div class="compare-table-wrap">
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th class="compare-sticky-col">Tiêu chí so sánh (C32)</th>
+              ${majors.map((m) => `
+                <th>
+                  <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
+                    <span class="badge-hust">BKA</span>
+                    <span class="major-short-pill">${escapeHtml(m.short_code)}</span>
+                  </div>
+                  <div style="font-size:0.95rem;">${escapeHtml(m.major_name)}</div>
+                </th>
+              `).join('')}
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map((row) => `
+              <tr class="${row.diff ? 'diff-highlight' : ''}">
+                <td class="compare-sticky-col">
+                  <strong>${escapeHtml(row.label)}</strong>
+                  ${row.diff ? `<br/><span class="diff-badge">Khác biệt lớn${row.diffNote ? ` · ${escapeHtml(row.diffNote)}` : ''}</span>` : ''}
+                </td>
+                ${majors.map((m, idx) => `<td>${row.render(m, idx)}</td>`).join('')}
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `}
+  `;
+}
+
+/* ============================================================================
+   TAB 5: AI & HƯỚNG NGHIỆP (#career)
+   Sub-tab 1 (default): "Cố vấn AI HUST" (+ Form 1-Click C44)
+   Sub-tab 2: "Hướng nghiệp & Mentor HUST" (Holland 18 câu + 3 Mentors C62)
+   ============================================================================ */
+export function renderAdvisorChatMessages(messages = []) {
   if (!messages.length) {
     return `
-      <div class="chat-msg chat-msg-ai">
-        <strong>Xin chào! Tôi là Cố vấn AI HUST Pathfinder 2027.</strong><br/>
-        Tôi đã đồng bộ hồ sơ hiện tại của bạn (<strong>${escapeHtml(state.profile.exam_block)} · ${fmtScore(state.profile.score)} điểm</strong>) cùng dữ liệu điểm chuẩn 2022–2026 và <strong>Thông tư 06/2026/TT-BGDĐT</strong>. Hãy chọn một câu hỏi gợi ý bên dưới hoặc đặt câu hỏi bất kỳ nhé!
+      <div class="advisor-msg assistant">
+        <div class="advisor-bubble">
+          Xin chào! Mình là <strong>Cố vấn AI HUST Pathfinder</strong>. Hãy hỏi về phân biệt <strong>IT1 / IT2 / IT-E10</strong>, đối chiếu điểm chuẩn <strong>2022–2026</strong>, quy đổi <strong>TSA &amp; IELTS 5.5–8.0+</strong> hoặc học phí &amp; học bổng tại Bách khoa Hà Nội.
+        </div>
       </div>
     `;
   }
-  return messages.map((m) => {
-    if (m.role === 'user') {
-      return `<div class="chat-msg chat-msg-user">${escapeHtml(m.text)}</div>`;
-    }
-    const refs = m.referenced_majors || [];
+  return messages.map((msg) => {
+    const isUser = msg.role === 'user';
     return `
-      <div class="chat-msg chat-msg-ai">
-        <div>${renderSafeMarkdown(m.text)}</div>
-        ${refs.length ? `
-          <div class="chat-ref-cards">
-            ${refs.map((r) => {
-              const inWl = state.wishlistIds.includes(r.major_id);
-              return `
-                <div class="chat-ref-chip">
-                  <span><strong>${escapeHtml(r.university_code || '')}</strong> · ${escapeHtml(r.major_name || r.name || r.major_id)}</span>
-                  <button type="button" class="btn btn-outline btn-xs" data-action="open-major" data-major-id="${escapeHtml(r.major_id)}">Chi tiết</button>
-                  <button type="button" class="btn ${inWl ? 'btn-in-list' : 'btn-soft'} btn-xs" data-action="toggle-wishlist" data-major-id="${escapeHtml(r.major_id)}">${inWl ? '✓ NV' : '+ NV'}</button>
-                </div>
-              `;
-            }).join('')}
-          </div>
-        ` : ''}
+      <div class="advisor-msg ${isUser ? 'user' : 'assistant'}">
+        <div class="advisor-bubble">
+          ${isUser ? escapeHtml(msg.text) : renderSafeMarkdown(msg.text)}
+          ${!isUser && Array.isArray(msg.referenced_majors) && msg.referenced_majors.length ? `
+            <div class="advisor-ref-list">
+              ${msg.referenced_majors.map((m) => `
+                <button type="button" class="advisor-ref-chip" data-action="open-major" data-major-id="${escapeHtml(m.major_id)}">
+                  <strong>${escapeHtml(m.short_code || extractShortCode(m))}</strong> · ${fmtScore(m.cutoff_2026)} đ
+                </button>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
       </div>
     `;
   }).join('');
 }
 
 export function renderCareerTab(state) {
-  const sub = state.careerSubTab;
+  const sub = state.careerSubTab === 'holland' ? 'holland' : 'ai';
+
+  return `
+    <div class="page-head">
+      <h1>Cố vấn AI &amp; Hướng nghiệp HUST</h1>
+      <p class="metric-sub">Trợ lý hỏi-đáp tuyển sinh Bách khoa Hà Nội, đăng ký tư vấn 1-Click gửi thẳng tới Ban Tuyển sinh, trắc nghiệm Holland &amp; Mentor khóa trên.</p>
+    </div>
+
+    <div class="subtab-bar" role="tablist">
+      <button type="button" class="subtab-btn ${sub === 'ai' ? 'active' : ''}" data-career-subtab="ai">Cố vấn AI HUST</button>
+      <button type="button" class="subtab-btn ${sub === 'holland' ? 'active' : ''}" data-career-subtab="holland">Hướng nghiệp &amp; Mentor HUST</button>
+    </div>
+
+    ${sub === 'ai' ? renderCareerAiSubTab(state) : renderCareerHollandSubTab(state)}
+  `;
+}
+
+function renderCareerAiSubTab(state) {
+  const prompts = state.advisorFollowUps.length ? state.advisorFollowUps : STARTER_PROMPTS;
+  const topHolland = state.careerResult?.top_codes?.length ? state.careerResult.top_codes.join('-') : 'Chưa làm';
+  const lf = state.leadForm;
+
+  return `
+    ${renderDisclaimerBanner()}
+
+    <div class="advisor-panel-layout">
+      <div class="card advisor-chat-card">
+        <div class="advisor-messages advisor-messages-full" id="inline-advisor-messages">
+          ${renderAdvisorChatMessages(state.advisorMessages)}
+        </div>
+        <div class="advisor-prompts" style="padding:8px 0;">
+          ${prompts.map((p) => `<button type="button" class="prompt-chip" data-advisor-prompt="${escapeHtml(p)}">${escapeHtml(p)}</button>`).join('')}
+        </div>
+        <form class="advisor-input-bar" id="inline-advisor-form" style="padding:0;">
+          <input type="text" id="inline-advisor-input" class="input-control" placeholder="Hỏi về IT1/IT2/IT-E10, điểm chuẩn 2026, TSA, học bổng..." autocomplete="off" />
+          <button type="submit" class="btn btn-sm btn-crimson-solid" ${state.loading.advisor ? 'disabled' : ''}>Gửi câu hỏi</button>
+        </form>
+      </div>
+
+      <div>
+        <div class="card">
+          <h3 style="margin-bottom:8px;">Ngữ cảnh đang gửi tới AI</h3>
+          <div class="formula-steps">
+            <div class="formula-step"><span>Khối xét tuyển</span><strong>${escapeHtml(state.profile.exam_block)}</strong></div>
+            <div class="formula-step"><span>Điểm hiện tại</span><strong class="tabular">${fmtScore(state.profile.score)} đ</strong></div>
+            <div class="formula-step"><span>Mã Holland</span><strong>${escapeHtml(topHolland)}</strong></div>
+          </div>
+        </div>
+
+        <div class="lead-form-card" id="lead-form-section">
+          <h3 style="margin-bottom:4px;">Đăng ký tư vấn 1-Click (C44)</h3>
+          <p class="metric-sub" style="margin-bottom:12px;">Gửi trực tiếp tới bảng quản trị <strong>Ban Tuyển sinh (Demo)</strong> để kiểm thử luồng xử lý LIVE.</p>
+          <form id="lead-form" class="stack-sm" novalidate>
+            <label class="field-label">
+              <span>Họ và tên <span style="color:#dc2626;">*</span></span>
+              <input type="text" id="lead-name-input" class="input-control" placeholder="VD: Nguyễn Văn An" value="${escapeHtml(lf.fullName || '')}" />
+            </label>
+            <label class="field-label">
+              <span>Số điện thoại <span style="color:#dc2626;">*</span></span>
+              <input type="tel" id="lead-phone-input" class="input-control tabular" placeholder="VD: 0912345678" value="${escapeHtml(lf.phone || '')}" />
+            </label>
+            <label class="field-label">
+              <span>Ngành HUST quan tâm</span>
+              <select id="lead-major-select" class="input-control">
+                ${HUST_MAJOR_CODES_FOR_LEAD.map((c) => `<option value="${c}" ${lf.majorCode === c ? 'selected' : ''}>${c}</option>`).join('')}
+              </select>
+            </label>
+            <label class="field-label">
+              <span>Nội dung câu hỏi</span>
+              <textarea id="lead-question-input" class="input-control" rows="3" placeholder="Câu hỏi cần Ban Tuyển sinh / Mentor giải đáp...">${escapeHtml(lf.question || '')}</textarea>
+            </label>
+            <label class="lead-consent-row">
+              <input type="checkbox" id="lead-consent-check" ${lf.consent ? 'checked' : ''} />
+              <span>Tôi đồng ý gửi thông tin liên hệ để nhận tư vấn tuyển sinh HUST (mô phỏng Prototype v1).</span>
+            </label>
+            <div class="field-error-msg" id="lead-form-error" ${state.errors.lead ? '' : 'hidden'}>${escapeHtml(state.errors.lead || '')}</div>
+            <button type="submit" class="btn btn-crimson-solid" style="width:100%;">Gửi yêu cầu tư vấn</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderCareerHollandSubTab(state) {
   const qData = state.careerQuestions;
   const questions = qData?.questions || [];
   const scale = qData?.scale || [
-    { value: 1, label: 'Không đúng' },
+    { value: 1, label: 'Rất không đúng' },
     { value: 2, label: 'Ít đúng' },
     { value: 3, label: 'Trung lập' },
     { value: 4, label: 'Khá đúng' },
     { value: 5, label: 'Rất đúng' },
   ];
-  const answers = state.careerAnswers;
-  const answeredCount = Object.keys(answers).length;
-  const totalQ = questions.length || 18;
-  const step = state.careerStep;
-  const pageItems = questions.slice(step * 6, step * 6 + 6);
-  const assess = state.careerResult;
+  const step = state.careerStep || 0;
+  const pageSize = 6;
+  const totalSteps = Math.max(1, Math.ceil(questions.length / pageSize));
+  const slice = questions.slice(step * pageSize, (step + 1) * pageSize);
+  const answeredCount = questions.filter((q) => state.careerAnswers[q.id] !== undefined).length;
+  const res = state.careerResult;
 
   return `
-    <div class="section-header">
-      <div>
-        <h1>Định hướng Nghề nghiệp Holland RIASEC &amp; Cố vấn AI HUST Pathfinder</h1>
-        <p class="section-subtitle">Kết hợp sở thích nghề nghiệp, mức điểm thực tế <strong>${fmtScore(state.profile.score)} (${escapeHtml(state.profile.exam_block)})</strong> và dự báo điểm chuẩn 2027 để tìm ngành phù hợp nhất đến 2030.</p>
-      </div>
-      <div class="subtab-bar">
-        <button type="button" class="subtab-btn ${sub === 'riasec' ? 'active' : ''}" data-career-subtab="riasec">Trắc nghiệm Holland (18 câu)</button>
-        <button type="button" class="subtab-btn ${sub === 'advisor' ? 'active' : ''}" data-career-subtab="advisor">Cố vấn AI HUST Pathfinder</button>
-      </div>
-    </div>
-
-    ${sub === 'riasec' ? `
-      <div class="card" style="margin-bottom:20px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-          <div>
-            <h3>Trắc nghiệm Holland RIASEC — Bước ${step + 1}/3</h3>
-            <span class="section-subtitle">Đã hoàn thành <strong class="tabular">${answeredCount}/${totalQ}</strong> câu hỏi</span>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-soft btn-sm" id="career-fill-demo-btn">Điền nhanh mẫu thử (Công nghệ - Phân tích)</button>
-            <button type="button" class="btn btn-ghost btn-sm" id="career-reset-btn">Làm lại</button>
-          </div>
-        </div>
-
-        <div class="quiz-progress-track">
-          <div class="quiz-progress-fill" style="width:${Math.round((answeredCount / Math.max(totalQ, 1)) * 100)}%;"></div>
-        </div>
-
-        <div class="sub-well" style="margin-bottom:16px;">
-          <div class="form-grid-3">
-            <label class="field-label">
-              <span>Khu vực ưu tiên</span>
-              <select id="career-region-select" class="input-control">
-                ${REGIONS.map((r) => `<option value="${r.value}" ${state.careerFilters.region === r.value ? 'selected' : ''}>${escapeHtml(r.label)}</option>`).join('')}
-              </select>
-            </label>
-            <label class="field-label">
-              <span>Học phí tối đa (triệu/năm)</span>
-              <input type="number" id="career-max-tuition" class="input-control tabular" min="0" max="150" step="5" placeholder="Không giới hạn" value="${escapeHtml(state.careerFilters.max_tuition || '')}" />
-            </label>
-            <div class="field-label">
-              <span>Điểm &amp; Khối áp dụng</span>
-              <div class="input-control tabular" style="background:var(--color-bg-surface);font-weight:700;">${escapeHtml(state.profile.exam_block)} · ${fmtScore(state.profile.score)} điểm</div>
-            </div>
-          </div>
-        </div>
-
-        ${!questions.length ? '<div class="loading-box">Đang tải bộ 18 câu hỏi Holland RIASEC...</div>' : `
-          <div>
-            ${pageItems.map((q, idx) => {
-              const globalNum = step * 6 + idx + 1;
-              const selectedVal = answers[q.id];
-              return `
-                <div class="quiz-item-card">
-                  <div class="quiz-question-text"><span class="badge badge-accent" style="margin-right:6px;">Câu ${globalNum}</span> ${escapeHtml(q.statement)}</div>
-                  <div class="likert-row">
-                    ${scale.map((s) => `
-                      <button type="button" class="likert-btn ${Number(selectedVal) === Number(s.value) ? 'selected' : ''}" data-q-id="${escapeHtml(q.id)}" data-q-val="${s.value}">
-                        <span class="likert-num">${s.value}</span>
-                        <span>${escapeHtml(s.label)}</span>
-                      </button>
-                    `).join('')}
-                  </div>
-                </div>
-              `;
-            }).join('')}
-          </div>
-
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;flex-wrap:wrap;gap:10px;">
-            <button type="button" class="btn btn-outline" id="career-prev-step" ${step === 0 ? 'disabled' : ''}>← Bước trước</button>
-            <div style="display:flex;gap:8px;">
-              ${step < 2 ? `<button type="button" class="btn btn-primary" id="career-next-step">Bước tiếp theo →</button>` : ''}
-              <button type="button" class="btn btn-accent" id="career-submit-btn" ${state.loading.career ? 'disabled' : ''}>${state.loading.career ? 'Đang phân tích...' : 'Xem kết quả &amp; Ngành phù hợp'}</button>
-            </div>
-          </div>
-        `}
-      </div>
-
-      ${state.errors.career ? `<div class="warning-banner">${escapeHtml(state.errors.career)}</div>` : ''}
-
-      ${assess ? `
-        <div class="career-result-top">
-          <div class="card">
-            <h3 style="margin-bottom:8px;">Hồ sơ Radar Holland RIASEC</h3>
-            ${renderRiasecRadarChart(assess.riasec_scores || {})}
-            <div style="text-align:center;margin-top:8px;">
-              <span class="badge badge-accent">Mã Holland nổi bật: ${escapeHtml((assess.top_codes || []).join(' - '))}</span>
-            </div>
-          </div>
-
-          <div class="card">
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-              <span class="badge badge-accent">Nhóm chính: ${escapeHtml(assess.primary_profile?.code || '')}</span>
-              ${assess.secondary_profile ? `<span class="badge badge-neutral">Nhóm phụ: ${escapeHtml(assess.secondary_profile.code || '')} · ${escapeHtml(assess.secondary_profile.name_vi || '')}</span>` : ''}
-            </div>
-            <h2>${escapeHtml(assess.primary_profile?.name_vi || 'Kết quả phân tích nghề nghiệp')}</h2>
-            <p style="margin:8px 0 12px;font-size:0.92rem;">${escapeHtml(assess.primary_profile?.summary || '')}</p>
-
-            ${(assess.primary_profile?.strengths || []).length ? `
-              <div style="margin-bottom:12px;">
-                <strong style="font-size:0.86rem;color:var(--color-secondary);">Điểm mạnh cốt lõi:</strong>
-                <div class="meta-tags" style="margin-top:6px;">
-                  ${assess.primary_profile.strengths.map((s) => `<span class="badge badge-high">${escapeHtml(s)}</span>`).join('')}
-                </div>
-              </div>
-            ` : ''}
-
-            ${assess.primary_profile?.future_outlook_2030 ? `
-              <div class="sub-well">
-                <strong style="font-size:0.84rem;color:var(--color-accent);">Triển vọng thị trường 2026–2030:</strong>
-                <p style="margin:4px 0 0;font-size:0.86rem;">${escapeHtml(assess.primary_profile.future_outlook_2030)}</p>
-              </div>
-            ` : ''}
-          </div>
-        </div>
-
-        ${(assess.primary_profile?.roadmap_steps || []).length ? `
-          <div class="card" style="margin-bottom:20px;">
-            <h3>Lộ trình phát triển sự nghiệp chuẩn bị đến 2030</h3>
-            <div class="roadmap-grid">
-              ${assess.primary_profile.roadmap_steps.map((rs) => `
-                <div class="roadmap-step">
-                  <div class="roadmap-stage">${escapeHtml(rs.stage)}</div>
-                  <strong style="display:block;font-size:0.9rem;color:var(--color-secondary);margin-bottom:6px;">${escapeHtml(rs.title)}</strong>
-                  <ul style="margin:0 0 0 16px;padding:0;font-size:0.82rem;display:flex;flex-direction:column;gap:4px;">
-                    ${(rs.actions || []).map((act) => `<li>${escapeHtml(act)}</li>`).join('')}
-                  </ul>
-                </div>
-              `).join('')}
-            </div>
-          </div>
-        ` : ''}
-
-        <div class="section-header">
-          <div>
-            <h2>Top ngành đại học phù hợp nhất với bạn (Dự báo 2027)</h2>
-            <p class="section-subtitle">Xếp hạng theo điểm Career-Fit tổng hợp (50% Holland + 30% Khả năng đỗ 2027 + 20% Học phí &amp; Khu vực)</p>
-          </div>
-        </div>
-
-        <div class="prediction-grid">
-          ${(assess.recommended_majors || []).map((m) => `
-            <article class="card card-interactive pred-card">
-              <div class="pred-card-head">
-                <div>
-                  <div class="pred-uni-line">
-                    ${hustBadgeHtml(m.university_code)}
-                    <span>${escapeHtml(m.university_code)}</span> · <span>${escapeHtml(m.university_name)}</span>
-                  </div>
-                  <h3 class="pred-major-name">${escapeHtml(m.major_name || m.name)}</h3>
-                </div>
-                <span class="badge badge-accent tabular">Fit ${Math.round(Number(m.career_fit_score ?? 0))}/100</span>
-              </div>
-
-              <div class="pred-metrics-row">
-                <div class="metric-box">
-                  <span class="metric-label">Dự đoán 2027</span>
-                  <span class="metric-val tabular">${fmtScore(m.predicted_2027)}</span>
-                  <span class="metric-sub">Chuẩn 2026: ${fmtScore(m.cutoff_2026)}</span>
-                </div>
-                <div class="metric-box">
-                  <span class="metric-label">Xác suất đỗ 2027</span>
-                  <span class="metric-val tabular">${fmtPct(m.probability_pct)}</span>
-                  <div style="margin-top:2px;">${tierBadgeHtml(m)}</div>
-                </div>
-                <div class="metric-box">
-                  <span class="metric-label">Thu nhập khởi điểm</span>
-                  <span class="metric-sub" style="font-weight:700;color:var(--color-secondary);margin-top:2px;">${escapeHtml(m.avg_starting_salary_m || '—')}</span>
-                  <span class="metric-sub">Học phí: ${fmtTuition(m.tuition_m)}</span>
-                </div>
-              </div>
-
-              ${(m.career_paths || []).length ? `
-                <div class="meta-tags">
-                  ${m.career_paths.map((cp) => `<span class="badge badge-neutral">${escapeHtml(cp)}</span>`).join('')}
-                </div>
-              ` : ''}
-
-              <div class="pred-card-actions">
-                ${actionButtonsHtml(m.major_id, state)}
-              </div>
-            </article>
-          `).join('')}
-        </div>
-      ` : ''}
-    ` : `
-      <div class="advisor-panel-layout">
-        <div class="chat-box">
-          <div class="advisor-drawer-head">
-            <div class="advisor-title-group">
-              <span class="advisor-badge-dot"></span>
-              <div>
-                <strong>Cố vấn AI HUST Pathfinder — Tư vấn Tuyển sinh 2027</strong>
-                <div class="advisor-subtitle">Trả lời trực tiếp từ dữ liệu 2022–2026 (35 trường · 170 ngành) &amp; Thông tư 06/2026/TT-BGDĐT</div>
-              </div>
-            </div>
-          </div>
-          <div class="advisor-messages" id="tab-advisor-messages">
-            ${renderAdvisorChatMessages(state.advisorMessages, state)}
-          </div>
-          <div class="advisor-prompts">
-            ${(state.advisorFollowUps.length ? state.advisorFollowUps : STARTER_PROMPTS).map((p) => `
-              <button type="button" class="prompt-chip" data-advisor-prompt="${escapeHtml(p)}">${escapeHtml(p)}</button>
-            `).join('')}
-          </div>
-          <form class="advisor-input-bar" id="tab-advisor-form">
-            <input type="text" id="tab-advisor-input" class="input-control" placeholder="Đặt câu hỏi về điểm chuẩn 2026, dự báo 2027, Thông tư 06/2026..." autocomplete="off" />
-            <button type="submit" class="btn btn-accent" ${state.loading.advisor ? 'disabled' : ''}>${state.loading.advisor ? 'Đang trả lời...' : 'Gửi câu hỏi'}</button>
-          </form>
-        </div>
-
-        <div class="card">
-          <h3 style="margin-bottom:10px;">Ngữ cảnh đang gửi tới AI</h3>
-          <div class="formula-steps" style="margin-top:0;">
-            <div class="formula-step"><span>Khối thi</span><strong>${escapeHtml(state.profile.exam_block)}</strong></div>
-            <div class="formula-step"><span>Điểm xét tuyển</span><strong class="tabular">${fmtScore(state.profile.score)} đ</strong></div>
-            <div class="formula-step"><span>Mã Holland</span><strong>${escapeHtml((state.careerResult?.top_codes || []).join(' - ') || 'Chưa làm')}</strong></div>
-            <div class="formula-step"><span>Số nguyện vọng</span><strong class="tabular">${state.wishlistIds.length} NV</strong></div>
-          </div>
-          <p class="section-subtitle" style="margin-top:12px;">Mọi câu trả lời đều dựa trên hồ sơ điểm trên, dữ liệu điểm chuẩn 2022–2026 và Thông tư 06/2026/TT-BGDĐT.</p>
-        </div>
-      </div>
-    `}
-  `;
-}
-
-/* ============================================================================
-   TAB 4: TỐI ƯU NGUYỆN VỌNG & SO SÁNH (wishlist)
-   ============================================================================ */
-export function renderWishlistTab(state) {
-  const opt = state.wishlistData;
-  const currentList = opt?.current_order || [];
-  const metrics = opt?.portfolio_metrics;
-  const warnings = opt?.warnings || [];
-  const suggestions = opt?.suggested_safe_additions || [];
-  const cmp = state.compareData;
-
-  return `
-    <div class="section-header">
-      <div>
-        <h1>Tối ưu Danh sách Nguyện vọng 2027 &amp; So sánh Ngành</h1>
-        <p class="section-subtitle">Sắp xếp NV1..NV15 đúng thuật toán lọc ảo Bộ GD&amp;ĐT (Thông tư 06/2026) cho hồ sơ <strong>${escapeHtml(state.profile.exam_block)} · ${fmtScore(state.profile.score)} điểm</strong>.</p>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button type="button" class="btn btn-outline btn-sm" id="print-wishlist-btn">In / Xuất kế hoạch NV</button>
-        ${state.wishlistIds.length ? `<button type="button" class="btn btn-ghost btn-sm" id="clear-wishlist-btn">Xóa danh sách</button>` : ''}
-      </div>
-    </div>
-
-    <div class="info-banner">
-      <div style="font-size:1.15rem;line-height:1;">💡</div>
-      <div>
-        <strong>Nguyên tắc Lọc ảo &amp; Thông tư 06/2026/TT-BGDĐT:</strong> Đăng ký <strong>tối đa 15 nguyện vọng</strong> (các ngành Sư phạm chỉ xét từ <strong>NV1 đến NV5</strong>). Hệ thống xét tuần tự từ <strong>NV1</strong> xuống — khi trúng tuyển 1 NV sẽ dừng ngay. Luôn xếp <strong>Thử thách (Mơ ước)</strong> ở NV1–NV2 → <strong>Vừa sức</strong> ở giữa → <strong>An toàn (&ge;70%)</strong> ở cuối!
-      </div>
-    </div>
-
-    ${state.errors.wishlist ? `<div class="warning-banner">${escapeHtml(state.errors.wishlist)}</div>` : ''}
-
-    ${!state.wishlistIds.length ? `
-      <div class="empty-state" style="margin-bottom:24px;">
-        <h3>Chưa có nguyện vọng nào trong danh sách</h3>
-        <p>Hãy nhấn <strong>+ Thêm NV</strong> ở bất kỳ ngành nào hoặc tạo nhanh bộ 5 nguyện vọng mẫu cân bằng theo mức điểm ${fmtScore(state.profile.score)} của bạn.</p>
-        <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-primary" data-action="seed-sample-wishlist">Tạo nhanh bộ 5 NV mẫu theo điểm của bạn</button>
-          <button type="button" class="btn btn-outline" data-tab-jump="predict">Xem danh sách Dự đoán 2027</button>
-        </div>
-      </div>
-    ` : `
-      <div class="two-col-layout" style="margin-bottom:28px;">
+    <div class="card" style="margin-bottom:18px;">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
         <div>
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
-            <h3>Danh sách nguyện vọng hiện tại (${state.wishlistIds.length}/15)</h3>
-            <button type="button" class="btn btn-primary btn-sm" id="optimize-wishlist-btn" ${opt?.is_already_optimal ? 'disabled' : ''}>
-              ${opt?.is_already_optimal ? '✓ Thứ tự đã tối ưu' : '✨ Tối ưu thứ tự NV tự động'}
-            </button>
-          </div>
-
-          ${state.loading.wishlist && !currentList.length ? '<div class="loading-box">Đang phân tích danh sách nguyện vọng...</div>' : ''}
-
-          ${currentList.map((item, idx) => `
-            <div class="nv-item">
-              <div class="nv-rank-badge tabular">NV${idx + 1}</div>
-              <div>
-                <div class="pred-uni-line">${escapeHtml(item.university_code)} · ${escapeHtml(item.university_name)}</div>
-                <div style="font-weight:700;color:var(--color-secondary);">${escapeHtml(item.major_name || item.name)}</div>
-                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;">
-                  ${tierBadgeHtml(item)}
-                  <span class="metric-sub tabular">Chuẩn 2026: <strong>${fmtScore(item.cutoff_2026)}</strong></span>
-                  <span class="metric-sub tabular">Dự đoán 2027: <strong>${fmtScore(item.predicted_2027)}</strong></span>
-                  <span class="metric-sub tabular">Xác suất: <strong>${fmtPct(item.probability_pct)}</strong></span>
-                  <span class="metric-sub tabular">${fmtTuition(item.tuition_m)}</span>
-                </div>
-              </div>
-              <div class="nv-controls">
-                <button type="button" class="btn btn-outline btn-xs" data-nv-move="up" data-nv-idx="${idx}" ${idx === 0 ? 'disabled' : ''} title="Đẩy lên">↑</button>
-                <button type="button" class="btn btn-outline btn-xs" data-nv-move="down" data-nv-idx="${idx}" ${idx === currentList.length - 1 ? 'disabled' : ''} title="Đẩy xuống">↓</button>
-                <button type="button" class="btn btn-ghost btn-xs" data-action="open-major" data-major-id="${escapeHtml(item.major_id)}">Chi tiết</button>
-                <button type="button" class="btn btn-ghost btn-xs" data-action="toggle-wishlist" data-major-id="${escapeHtml(item.major_id)}" title="Xóa khỏi NV">&times;</button>
-              </div>
-            </div>
-          `).join('')}
-        </div>
-
-        <div style="display:flex;flex-direction:column;gap:16px;">
-          ${metrics ? `
-            <div class="card">
-              <h3 style="margin-bottom:10px;">Sức khỏe bộ Nguyện vọng</h3>
-              ${renderProbabilityGauge({
-                probability_pct: metrics.overall_admission_prob_pct,
-                tier: metrics.risk_level || 'Xác suất đỗ ít nhất 1 NV',
-                tier_code: metrics.overall_admission_prob_pct >= 75 ? 'HIGH' : metrics.overall_admission_prob_pct >= 45 ? 'MID' : 'LOW',
-              })}
-              <div style="text-align:center;font-size:0.82rem;color:var(--color-text-muted);margin-bottom:12px;">
-                Xác suất trúng tuyển ít nhất 1 nguyện vọng · Mức rủi ro: <strong>${escapeHtml(metrics.risk_level)}</strong>
-              </div>
-
-              <div class="form-grid-3" style="margin-bottom:14px;">
-                <div class="sub-well" style="text-align:center;">
-                  <div class="metric-label">Thử thách</div>
-                  <div class="metric-val tabular" style="color:var(--reach-text);">${metrics.reach_count}</div>
-                </div>
-                <div class="sub-well" style="text-align:center;">
-                  <div class="metric-label">Vừa sức</div>
-                  <div class="metric-val tabular" style="color:var(--match-text);">${metrics.match_count}</div>
-                </div>
-                <div class="sub-well" style="text-align:center;">
-                  <div class="metric-label">An toàn</div>
-                  <div class="metric-val tabular" style="color:var(--safe-text);">${metrics.safe_count}</div>
-                </div>
-              </div>
-
-              ${warnings.map((w) => `<div class="warning-banner">⚠️ ${escapeHtml(w)}</div>`).join('')}
-              ${!warnings.length && opt?.is_already_optimal ? `
-                <div class="sub-well" style="background:var(--safe-surface);border-color:var(--safe-border);color:var(--safe-text);font-weight:600;font-size:0.86rem;">
-                  ✓ Bộ nguyện vọng của bạn đang cân bằng tốt và đúng thứ tự lọc ảo Bộ GD&amp;ĐT!
-                </div>
-              ` : ''}
-            </div>
-          ` : ''}
-
-          ${suggestions.length ? `
-            <div class="card">
-              <h3 style="margin-bottom:6px;">Gợi ý ngành An toàn bổ sung</h3>
-              <p class="section-subtitle" style="margin:0 0 10px;">Thêm ít nhất 1 ngành chốt chặn bên dưới để bảo vệ kết quả trúng tuyển:</p>
-              <div style="display:flex;flex-direction:column;gap:8px;">
-                ${suggestions.map((s) => `
-                  <div class="sub-well" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
-                    <div>
-                      <div style="font-size:0.78rem;font-weight:700;color:var(--color-primary);">${escapeHtml(s.university_code)} · ${escapeHtml(s.university_name)}</div>
-                      <div style="font-weight:700;font-size:0.88rem;color:var(--color-secondary);">${escapeHtml(s.major_name || s.name)}</div>
-                      <div class="metric-sub tabular">Dự đoán 2027: ${fmtScore(s.predicted_2027)} · Xác suất ${fmtPct(s.probability_pct)}</div>
-                    </div>
-                    <button type="button" class="btn btn-soft btn-xs" data-action="toggle-wishlist" data-major-id="${escapeHtml(s.major_id)}">+ Thêm nhanh</button>
-                  </div>
-                `).join('')}
-              </div>
-            </div>
-          ` : ''}
-        </div>
-      </div>
-    `}
-
-    <!-- Side-by-Side Comparison Section -->
-    <div class="card" id="compare-section">
-      <div class="section-header">
-        <div>
-          <h2>So sánh Ngành song song (2–3 ngành · 2022–2027)</h2>
-          <p class="section-subtitle">Đối chiếu điểm chuẩn thực tế 2022–2026, dự đoán 2027, học phí, chỉ tiêu 2027, ngưỡng ĐGNL/ĐGTD và triển vọng nghề nghiệp.</p>
+          <h3>Trắc nghiệm Holland RIASEC (18 câu — C61)</h3>
+          <div class="metric-sub">Bước ${step + 1}/${totalSteps} · Đã trả lời <strong class="tabular">${answeredCount}/${questions.length}</strong> câu</div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          ${state.compareIds.length < 2 ? `<button type="button" class="btn btn-soft btn-sm" id="seed-compare-btn">Chọn nhanh 3 ngành tiêu biểu</button>` : ''}
-          ${state.compareIds.length ? `<button type="button" class="btn btn-ghost btn-sm" id="clear-compare-btn">Xóa so sánh (${state.compareIds.length}/3)</button>` : ''}
+          <button type="button" class="btn btn-soft btn-sm" id="career-demo-btn">Điền nhanh mẫu thử</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="career-reset-btn">Làm lại</button>
         </div>
       </div>
 
-      ${state.compareIds.length < 2 ? `
-        <div class="sub-well" style="text-align:center;padding:24px;">
-          Đang chọn <strong>${state.compareIds.length}/3</strong> ngành. Nhấn nút <strong>So sánh</strong> ở ít nhất 2 ngành trên Tab Dự đoán / UniMap hoặc nhấn <em>"Chọn nhanh 3 ngành tiêu biểu"</em> để xem bảng so sánh và biểu đồ 6 năm 2022–2027.
-        </div>
-      ` : cmp?.majors?.length ? `
-        <div style="margin-bottom:20px;">
-          <h3 style="margin-bottom:8px;">Biểu đồ so sánh điểm chuẩn 2022–2027</h3>
-          ${renderMultiMajorTrendChart({
-            years: cmp.years || [2022, 2023, 2024, 2025, 2026, 2027],
-            majors: cmp.majors,
-            student_score: state.profile.score,
-          })}
-        </div>
-
-        <div class="table-scroll">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Tiêu chí so sánh</th>
-                ${cmp.majors.map((m) => `
-                  <th>
-                    <div style="font-size:0.75rem;color:var(--color-primary);">${escapeHtml(m.university_code)} · ${escapeHtml(m.university_short_name || '')}</div>
-                    <div>${escapeHtml(m.major_name || m.name)}</div>
-                    <button type="button" class="btn btn-ghost btn-xs" style="margin-top:4px;padding:2px 6px;" data-action="toggle-compare" data-major-id="${escapeHtml(m.major_id)}">Bỏ chọn</button>
-                  </th>
-                `).join('')}
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><strong>Trường &amp; Khu vực</strong></td>
-                ${cmp.majors.map((m) => `<td>${escapeHtml(m.university_name)}<div class="metric-sub">Miền ${escapeHtml(m.region)} · ${escapeHtml(m.city)} (${escapeHtml(m.university_tier || '')})</div></td>`).join('')}
-              </tr>
-              <tr>
-                <td><strong>Điểm chuẩn 2026</strong></td>
-                ${cmp.majors.map((m) => `<td class="tabular"><strong>${fmtScore(m.cutoff_2026)}</strong> <div style="margin-top:4px;">${provenanceBadgeHtml(m.cutoff_2026_provenance)}</div></td>`).join('')}
-              </tr>
-              <tr>
-                <td><strong>Dự đoán 2027 &amp; Khoảng CI</strong></td>
-                ${cmp.majors.map((m) => `<td class="tabular"><strong>${fmtScore(m.predicted_2027)}</strong> ${trendDeltaHtml(m.trend_delta)}<div class="metric-sub">[${fmtScore(m.ci_low)} – ${fmtScore(m.ci_high)}] · ${escapeHtml(m.confidence_level || '')}</div></td>`).join('')}
-              </tr>
-              <tr>
-                <td><strong>Xác suất đỗ 2027 của bạn</strong></td>
-                ${cmp.majors.map((m) => `<td>${tierBadgeHtml(m)} <strong class="tabular" style="margin-left:4px;">${fmtPct(m.probability_pct)}</strong></td>`).join('')}
-              </tr>
-              <tr>
-                <td><strong>Học phí &amp; Chỉ tiêu 2027</strong></td>
-                ${cmp.majors.map((m) => `<td class="tabular">${fmtTuition(m.tuition_m)}<div class="metric-sub">Chỉ tiêu 2027: ${escapeHtml(m.quota_2027)}</div></td>`).join('')}
-              </tr>
-              <tr>
-                <td><strong>Tổ hợp xét tuyển</strong></td>
-                ${cmp.majors.map((m) => `<td>${(m.exam_blocks || []).map((b) => `<span class="badge badge-neutral" style="margin:2px;">${escapeHtml(b)}</span>`).join('')}</td>`).join('')}
-              </tr>
-              <tr>
-                <td><strong>Ngưỡng HSA / V-ACT / TSA</strong></td>
-                ${cmp.majors.map((m) => `<td class="tabular">HSA: ${m.dgnl_hsa_cutoff ?? '—'} · V-ACT: ${m.dgnl_vact_cutoff ?? '—'} · TSA: ${m.dgtd_tsa_cutoff ?? '—'}</td>`).join('')}
-              </tr>
-              <tr>
-                <td><strong>Mã Holland &amp; Lương khởi điểm</strong></td>
-                ${cmp.majors.map((m) => `<td><span class="badge badge-accent">${escapeHtml((m.holland_codes || []).join(', '))}</span><div class="metric-sub" style="margin-top:4px;">${escapeHtml(m.avg_starting_salary_m || '—')} · ${escapeHtml(m.demand_trend || '')}</div></td>`).join('')}
-              </tr>
-              <tr>
-                <td><strong>Vị trí nghề nghiệp</strong></td>
-                ${cmp.majors.map((m) => `<td>${escapeHtml((m.career_paths || []).join(', '))}</td>`).join('')}
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      ` : '<div class="loading-box">Đang tải bảng so sánh ngành...</div>'}
-    </div>
-  `;
-}
-
-/* ============================================================================
-   TAB 5: TRA CỨU UNIMAP (explore)
-   ============================================================================ */
-export function renderExploreTab(state) {
-  const f = state.exploreFilters;
-  const data = state.exploreData;
-  const universities = data?.universities || [];
-  const majors = data?.majors || [];
-
-  return `
-    <div class="section-header">
-      <div>
-        <h1>Tra cứu Trường &amp; Ngành Toàn quốc (UniMap 2027)</h1>
-        <p class="section-subtitle">Tìm kiếm không dấu nhanh chóng theo tên trường, mã trường, mã ngành hoặc tên ngành kèm nguồn công bố điểm chuẩn 2026.</p>
+      <div class="prob-track" style="margin-bottom:16px;">
+        <div class="prob-fill prob-fill-high" style="width:${questions.length ? (answeredCount / questions.length) * 100 : 0}%;background:var(--color-primary);"></div>
       </div>
-      <div class="subtab-bar">
-        <button type="button" class="subtab-btn ${f.viewMode === 'universities' ? 'active' : ''}" data-explore-mode="universities">Theo Trường (${universities.length})</button>
-        <button type="button" class="subtab-btn ${f.viewMode === 'majors' ? 'active' : ''}" data-explore-mode="majors">Theo Ngành (${majors.length})</button>
+
+      <div class="stack-md">
+        ${slice.map((q) => `
+          <div class="quiz-item">
+            <div class="quiz-statement"><strong>${escapeHtml(q.id)}</strong> · ${escapeHtml(q.statement)}</div>
+            <div class="likert-row">
+              ${scale.map((opt) => {
+                const selected = Number(state.careerAnswers[q.id]) === Number(opt.value);
+                return `
+                  <button type="button" class="likert-btn ${selected ? 'selected' : ''}" data-quiz-id="${escapeHtml(q.id)}" data-quiz-val="${opt.value}">
+                    <strong>${opt.value}</strong>
+                    <span>${escapeHtml(opt.label)}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-outline btn-sm" id="career-prev-btn" ${step === 0 ? 'disabled' : ''}>← Trước</button>
+        ${step < totalSteps - 1
+          ? '<button type="button" class="btn btn-primary btn-sm" id="career-next-btn">Tiếp theo →</button>'
+          : '<button type="button" class="btn btn-crimson-solid btn-sm" id="career-submit-btn">Xem kết quả &amp; Gợi ý ngành HUST</button>'
+        }
       </div>
     </div>
 
-    <div class="card" style="margin-bottom:18px;">
-      <div class="unimap-filters">
-        <label class="field-label">
-          <span>Tìm kiếm (gõ không dấu, vd: bach khoa, cntt, BKA...)</span>
-          <input type="search" id="explore-search-input" class="input-control" placeholder="Nhập tên trường, ngành, mã trường..." value="${escapeHtml(f.q)}" />
-        </label>
-        <label class="field-label">
-          <span>Nhóm ngành</span>
-          <select id="explore-category-select" class="input-control">
-            <option value="">Tất cả nhóm ngành</option>
-            ${STANDARD_CATEGORIES.map((c) => `<option value="${escapeHtml(c)}" ${f.category === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
-          </select>
-        </label>
-        <label class="field-label">
-          <span>Khối thi</span>
-          <select id="explore-block-select" class="input-control">
-            <option value="">Tất cả khối thi</option>
-            ${EXAM_BLOCKS.map((b) => `<option value="${b.code}" ${f.exam_block === b.code ? 'selected' : ''}>${b.code}</option>`).join('')}
-          </select>
-        </label>
-        <label class="field-label">
-          <span>Loại hình / Hạng</span>
-          <select id="explore-type-select" class="input-control">
-            <option value="">Tất cả loại hình</option>
-            <option value="Công lập" ${f.type === 'Công lập' ? 'selected' : ''}>Công lập</option>
-            <option value="Công lập tự chủ" ${f.type === 'Công lập tự chủ' ? 'selected' : ''}>Công lập tự chủ</option>
-            <option value="Tư thục" ${f.type === 'Tư thục' ? 'selected' : ''}>Tư thục</option>
-          </select>
-        </label>
-        <label class="field-label">
-          <span>Sắp xếp ngành</span>
-          <select id="explore-sort-select" class="input-control">
-            <option value="predicted_desc" ${f.sort_by === 'predicted_desc' ? 'selected' : ''}>Dự đoán 2027 cao → thấp</option>
-            <option value="predicted_asc" ${f.sort_by === 'predicted_asc' ? 'selected' : ''}>Dự đoán 2027 thấp → cao</option>
-            <option value="cutoff_desc" ${f.sort_by === 'cutoff_desc' ? 'selected' : ''}>Chuẩn 2026 cao → thấp</option>
-            <option value="probability_desc" ${f.sort_by === 'probability_desc' ? 'selected' : ''}>Xác suất đỗ cao nhất</option>
-            <option value="tuition_asc" ${f.sort_by === 'tuition_asc' ? 'selected' : ''}>Học phí thấp → cao</option>
-            <option value="quota_desc" ${f.sort_by === 'quota_desc' ? 'selected' : ''}>Chỉ tiêu 2027 nhiều nhất</option>
-          </select>
-        </label>
-      </div>
-
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
-        <div class="filter-pills">
-          ${REGIONS.map((r) => `
-            <button type="button" class="filter-pill ${f.region === r.value ? 'active' : ''}" data-explore-region="${r.value}">${escapeHtml(r.label)}</button>
-          `).join('')}
+    ${res ? `
+      <div class="career-result-top" style="margin-bottom:18px;">
+        <div class="card">
+          <h3 style="margin-bottom:8px;">Biểu đồ Radar Holland RIASEC</h3>
+          ${renderRiasecRadarChart(res.riasec_scores)}
         </div>
-
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-          <select id="explore-tier-select" class="input-control" style="width:auto;padding:6px 10px;font-size:0.82rem;">
-            <option value="">Tất cả phân hạng</option>
-            <option value="Top 1" ${f.tier === 'Top 1' ? 'selected' : ''}>Top 1</option>
-            <option value="Top 2" ${f.tier === 'Top 2' ? 'selected' : ''}>Top 2</option>
-            <option value="Top 3" ${f.tier === 'Top 3' ? 'selected' : ''}>Top 3</option>
-          </select>
-          <input type="number" id="explore-max-tuition" class="input-control tabular" style="width:145px;padding:6px 10px;font-size:0.82rem;" min="0" max="150" step="5" placeholder="Học phí tối đa (tr)" value="${escapeHtml(f.max_tuition)}" />
-          <button type="button" class="btn btn-ghost btn-xs" id="explore-reset-btn">Đặt lại</button>
-        </div>
-      </div>
-    </div>
-
-    ${state.errors.explore ? `<div class="warning-banner">${escapeHtml(state.errors.explore)}</div>` : ''}
-    ${state.loading.explore && !data ? '<div class="loading-box">Đang tải danh bạ trường đại học toàn quốc...</div>' : ''}
-
-    ${f.viewMode === 'universities' ? `
-      ${!universities.length && !state.loading.explore ? `
-        <div class="empty-state">
-          <h3>Không tìm thấy trường đại học phù hợp</h3>
-          <p>Thử từ khóa khác (ví dụ: "bach khoa", "kinh te", "y duoc") hoặc bỏ bớt bộ lọc.</p>
-        </div>
-      ` : universities.map((u) => {
-        const isOpen = state.expandedUnis.has(u.id);
-        return `
-          <article class="card uni-card">
-            <div class="uni-card-summary">
-              <div style="display:flex;gap:12px;align-items:flex-start;">
-                <span class="uni-code-tag">${escapeHtml(u.code)}</span>
+        <div class="card">
+          <span class="hero-eyebrow">Mã nổi trội: ${(res.top_codes || []).join(' - ')}</span>
+          <h2 style="margin:6px 0;">${escapeHtml(res.primary_profile?.name_vi || '')}</h2>
+          <p style="margin:0 0 12px;font-size:0.9rem;">${escapeHtml(res.primary_profile?.summary || '')}</p>
+          <h4 style="margin-bottom:8px;">Top 3 ngành HUST phù hợp nhất</h4>
+          <div class="stack-sm">
+            ${(res.recommended_majors || []).map((m) => `
+              <div class="sub-well" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
                 <div>
-                  <h3 style="font-size:1.05rem;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">${hustBadgeHtml(u.code)}<span>${escapeHtml(u.name)}</span> <span style="color:var(--color-text-muted);font-weight:600;">(${escapeHtml(u.short_name)})</span></h3>
-                  <div class="meta-tags" style="margin-top:6px;">
-                    <span class="badge badge-neutral">Miền ${escapeHtml(u.region)} · ${escapeHtml(u.city)}</span>
-                    <span class="badge badge-neutral">${escapeHtml(u.type)}</span>
-                    <span class="badge badge-accent">${escapeHtml(u.tier)}</span>
-                    <span class="badge badge-neutral tabular">Học phí: ${u.tuition_min_m}–${u.tuition_max_m} tr/năm</span>
-                  </div>
-                  <p style="margin:8px 0 0;font-size:0.86rem;color:var(--color-text-muted);">${escapeHtml(u.highlights)}</p>
-                  ${u.data_source_2026 ? `<div class="source-citation"><strong>Nguồn 2026:</strong> <span>${escapeHtml(u.data_source_2026)}</span></div>` : ''}
+                  <strong>${escapeHtml(m.short_code)} · ${escapeHtml(m.major_name)}</strong>
+                  <div class="metric-sub tabular">Chuẩn 2026: ${fmtScore(m.cutoff_2026)} đ · Độ hợp: <strong>${Number(m.career_fit_score).toFixed(1)}%</strong></div>
+                </div>
+                <div style="display:flex;gap:6px;">
+                  ${m.has_roadmap ? `<button type="button" class="btn btn-outline btn-xs" data-drawer-roadmap="${escapeHtml(m.short_code)}">Xem lộ trình →</button>` : ''}
+                  <button type="button" class="btn btn-soft btn-xs" data-action="toggle-compare" data-major-id="${escapeHtml(m.short_code)}">${state.compareIds.includes(m.short_code) ? '✓ Đã chọn' : '+ So sánh'}</button>
                 </div>
               </div>
-              <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
-                <button type="button" class="btn btn-outline btn-sm" data-toggle-uni="${escapeHtml(u.id)}">
-                  ${isOpen ? 'Thu gọn' : `Xem ${u.majors?.length || 0} ngành`}
-                </button>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+    ` : ''}
+
+    <div class="card">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
+        <div>
+          <h3>Mentor sinh viên khóa trên HUST (C62)</h3>
+          <p class="metric-sub">Chọn Mentor đúng ngành để gửi câu hỏi tham vấn thực tế về môn học, đồ án và định hướng nghề nghiệp.</p>
+        </div>
+        <span class="badge badge-calibrated">Hồ sơ Mentor minh họa — Prototype v1</span>
+      </div>
+
+      <div class="mentor-grid">
+        ${HUST_MENTORS.map((mt) => `
+          <article class="mentor-card">
+            <div class="mentor-head">
+              <span class="mentor-avatar" style="background:${mt.avatarColor};">${escapeHtml(mt.initials)}</span>
+              <div>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <strong>${escapeHtml(mt.name)}</strong>
+                  <span class="major-short-pill">${escapeHtml(mt.majorCode)}</span>
+                </div>
+                <div class="metric-sub">${escapeHtml(mt.role)}</div>
               </div>
             </div>
-
-            ${isOpen ? `
-              <div class="uni-majors-list">
-                ${(u.majors || []).map((m) => `
-                  <div class="uni-major-row">
-                    <div>
-                      <div style="font-weight:700;color:var(--color-secondary);font-size:0.9rem;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                        <span>${escapeHtml(m.major_name || m.name)}</span>
-                        ${provenanceBadgeHtml(m.cutoff_2026_provenance)}
-                      </div>
-                      <div class="metric-sub">${escapeHtml(m.major_code)} · ${escapeHtml(m.category)} · Khối: ${(m.exam_blocks || []).join(', ')}</div>
-                    </div>
-                    <div class="tabular" style="font-size:0.84rem;">
-                      <span class="metric-sub">Chuẩn 2026:</span> <strong>${fmtScore(m.cutoff_2026)}</strong><br/>
-                      <span class="metric-sub">Dự đoán 2027:</span> <strong style="color:var(--color-accent);">${fmtScore(m.predicted_2027)}</strong>
-                    </div>
-                    <div>
-                      ${m.probability_pct !== undefined && m.probability_pct !== null ? `${tierBadgeHtml(m)} <span class="metric-sub tabular">${fmtPct(m.probability_pct)}</span>` : confidenceBadgeHtml(m.confidence_level)}
-                    </div>
-                    <div class="metric-sub tabular">${fmtTuition(m.tuition_m)}<br/>CT 2027: ${escapeHtml(m.quota_2027)}</div>
-                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                      ${actionButtonsHtml(m.major_id, state, { compact: true })}
-                    </div>
-                  </div>
-                `).join('')}
-              </div>
-            ` : ''}
+            <div style="font-size:0.84rem;">
+              <div><strong>Định hướng:</strong> ${escapeHtml(mt.focus)}</div>
+              <div style="margin-top:4px;"><strong>Gợi ý chủ đề:</strong> <em>"${escapeHtml(mt.topic)}"</em></div>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" style="margin-top:auto;" data-mentor-ask="${escapeHtml(mt.id)}">Gửi câu hỏi tham vấn</button>
           </article>
-        `;
-      }).join('')}
-    ` : `
-      ${!majors.length && !state.loading.explore ? `
-        <div class="empty-state">
-          <h3>Không tìm thấy ngành đào tạo phù hợp</h3>
-          <p>Hãy thử mở rộng bộ lọc khối thi, khu vực hoặc từ khóa tìm kiếm.</p>
-        </div>
-      ` : `
-        <div class="table-scroll">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Trường &amp; Ngành</th>
-                <th>Tổ hợp</th>
-                <th>Chuẩn 2026</th>
-                <th>Dự đoán 2027</th>
-                <th>Xác suất (${fmtScore(state.profile.score)})</th>
-                <th>Học phí &amp; CT 2027</th>
-                <th>Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${majors.map((m) => `
-                <tr>
-                  <td>
-                    <div style="font-size:0.76rem;font-weight:700;color:var(--color-primary);display:flex;align-items:center;gap:5px;flex-wrap:wrap;">${hustBadgeHtml(m.university_code)}<span>${escapeHtml(m.university_code)} · ${escapeHtml(m.university_name)}</span></div>
-                    <div style="font-weight:700;color:var(--color-secondary);">${escapeHtml(m.major_name || m.name)}</div>
-                    <div class="metric-sub" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:3px;">
-                      <span>${escapeHtml(m.category)} · Miền ${escapeHtml(m.region)}</span>
-                      ${provenanceBadgeHtml(m.cutoff_2026_provenance)}
-                    </div>
-                  </td>
-                  <td>${escapeHtml((m.exam_blocks || []).join(', '))}</td>
-                  <td class="tabular"><strong>${fmtScore(m.cutoff_2026)}</strong></td>
-                  <td class="tabular"><strong>${fmtScore(m.predicted_2027)}</strong> ${trendDeltaHtml(m.trend_delta)}<div class="metric-sub">[${fmtScore(m.ci_low)}–${fmtScore(m.ci_high)}]</div></td>
-                  <td>${m.probability_pct !== undefined && m.probability_pct !== null ? `${tierBadgeHtml(m)} <div class="metric-sub tabular" style="margin-top:3px;">${fmtPct(m.probability_pct)}</div>` : '—'}</td>
-                  <td class="tabular">${fmtTuition(m.tuition_m)}<div class="metric-sub">CT 2027: ${escapeHtml(m.quota_2027)}</div></td>
-                  <td>
-                    <div style="display:flex;gap:5px;flex-wrap:wrap;">
-                      ${actionButtonsHtml(m.major_id, state, { compact: true })}
-                    </div>
-                  </td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        </div>
-      `}
-    `}
+        `).join('')}
+      </div>
+    </div>
   `;
 }
 
 /* ============================================================================
-   MAJOR DETAIL SLIDE-OVER DRAWER
+   ADMIN MODE: BAN TUYỂN SINH HUST (DEMO) (#admin — C71–C72, C81–C82)
    ============================================================================ */
-export function renderMajorDrawerContent(detail, state) {
-  if (!detail) return '<div class="loading-box">Đang tải dữ liệu chi tiết ngành học...</div>';
-  const m = detail.major || detail;
-  const u = detail.university || {};
-  const sensitivity = detail.sensitivity || detail.score_sensitivity || [];
-  const alternatives = detail.alternatives || [];
-  const source2026 = m.data_source_2026 || u.data_source_2026 || '';
+export function renderAdminTab(state) {
+  const leads = state.adminLeads || [];
+  const pendingCount = leads.filter((l) => l.status === 'Chờ xử lý').length;
+  const fStatus = state.adminFilters?.status || 'ALL';
+  const fSearch = (state.adminFilters?.q || '').trim().toLowerCase();
+
+  const filteredLeads = leads.filter((l) => {
+    if (fStatus !== 'ALL' && l.status !== fStatus) return false;
+    if (fSearch) {
+      const hay = `${l.fullName} ${l.phone} ${l.majorCode} ${l.question}`.toLowerCase();
+      if (!hay.includes(fSearch)) return false;
+    }
+    return true;
+  });
+
+  const statusCls = (st) => st === 'Chờ xử lý' ? 'status-pending' : st === 'Đang liên hệ' ? 'status-contacting' : 'status-done';
 
   return `
-    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-        ${tierBadgeHtml(m)}
-        ${confidenceBadgeHtml(m.confidence_level)}
-        ${provenanceBadgeHtml(m.cutoff_2026_provenance)}
-        <span class="badge badge-neutral">${escapeHtml(m.category)}</span>
+    <div class="admin-banner">
+      <div>
+        <span class="badge-hust" style="margin-bottom:6px;display:inline-flex;">Dữ liệu mô phỏng — Prototype v1 (Quản trị Ban Tuyển sinh HUST)</span>
+        <h1>Dashboard Ban Tuyển sinh HUST (Demo)</h1>
+        <p class="metric-sub">Theo dõi nhu cầu tra cứu, thống kê chủ đề Chatbot AI và xử lý LIVE yêu cầu tư vấn từ thí sinh.</p>
       </div>
-      <div style="display:flex;gap:6px;">
-        <button type="button" class="btn ${state.wishlistIds.includes(m.major_id) ? 'btn-in-list' : 'btn-primary'} btn-sm" data-action="toggle-wishlist" data-major-id="${escapeHtml(m.major_id)}">
-          ${state.wishlistIds.includes(m.major_id) ? '✓ Đã trong NV' : '+ Thêm vào NV'}
-        </button>
-        <button type="button" class="btn ${state.compareIds.includes(m.major_id) ? 'btn-in-compare' : 'btn-outline'} btn-sm" data-action="toggle-compare" data-major-id="${escapeHtml(m.major_id)}">
-          ${state.compareIds.includes(m.major_id) ? '✓ So sánh' : 'So sánh'}
-        </button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary btn-sm" id="admin-open-import-btn">Nhập dữ liệu CSV / PDF quy chế (Demo)</button>
+        <button type="button" class="btn btn-outline btn-sm" data-tab-jump="predict">← Quay lại giao diện Thí sinh</button>
       </div>
     </div>
 
-    <div class="card" style="padding:14px;">
-      <div class="form-grid-3">
-        <div class="metric-box">
-          <span class="metric-label">Chuẩn 2026</span>
-          <span class="metric-val tabular">${fmtScore(m.cutoff_2026)}</span>
-        </div>
-        <div class="metric-box">
-          <span class="metric-label">Dự đoán 2027</span>
-          <span class="metric-val tabular">${fmtScore(m.predicted_2027)} ${trendDeltaHtml(m.trend_delta)}</span>
-          <span class="metric-sub tabular">[${fmtScore(m.ci_low)} – ${fmtScore(m.ci_high)}]</span>
-        </div>
-        <div class="metric-box">
-          <span class="metric-label">Xác suất (${fmtScore(state.profile.score)} đ)</span>
-          <span class="metric-val tabular">${fmtPct(m.probability_pct)}</span>
-        </div>
+    <div class="kpi-strip">
+      <div class="kpi-card">
+        <span class="kpi-label">Lượt tra cứu 7 ngày</span>
+        <span class="kpi-value tabular">${fmtInt(ADMIN_MOCK_DATA.kpis.views7Days)}</span>
+        <span class="kpi-hint">${escapeHtml(ADMIN_MOCK_DATA.kpis.viewsTrend)}</span>
       </div>
-      ${m.rationale ? `<p style="margin:10px 0 0;font-size:0.84rem;color:var(--color-text-muted);">${escapeHtml(m.rationale)}</p>` : ''}
+      <div class="kpi-card">
+        <span class="kpi-label">Câu hỏi Chatbot AI</span>
+        <span class="kpi-value tabular">${fmtInt(ADMIN_MOCK_DATA.kpis.aiQuestions)}</span>
+        <span class="kpi-hint">${escapeHtml(ADMIN_MOCK_DATA.kpis.aiTrend)}</span>
+      </div>
+      <div class="kpi-card kpi-safe">
+        <span class="kpi-label">Tỷ lệ tự giải đáp FAQ</span>
+        <span class="kpi-value tabular">${ADMIN_MOCK_DATA.kpis.faqAutoResolveRate.toFixed(1)}%</span>
+        <span class="kpi-hint">${escapeHtml(ADMIN_MOCK_DATA.kpis.faqTargetNote)}</span>
+      </div>
+      <div class="kpi-card kpi-match">
+        <span class="kpi-label">Yêu cầu chờ tư vấn</span>
+        <span class="kpi-value tabular" id="admin-pending-kpi">${pendingCount}</span>
+        <span class="kpi-hint">Cập nhật LIVE từ Form C44</span>
+      </div>
     </div>
 
-    <div class="card" style="padding:14px;">
-      <h3 style="margin-bottom:8px;">Biểu đồ Điểm chuẩn 2022–2026 &amp; Dự đoán 2027</h3>
-      ${renderCutoffTrendChart({
-        history: m.history || [],
-        predicted_2027: m.predicted_2027,
-        ci_low: m.ci_low,
-        ci_high: m.ci_high,
-        student_score: state.profile.score,
-      })}
+    <div class="admin-charts-grid">
+      <div class="card">
+        <h3 style="margin-bottom:10px;">Top 6 ngành HUST được tra cứu &amp; so sánh nhiều nhất (C81)</h3>
+        ${renderAdminBarChart(ADMIN_MOCK_DATA.topSearchedMajors)}
+      </div>
+      <div class="card">
+        <h3 style="margin-bottom:10px;">Top 5 chủ đề thí sinh hỏi Chatbot AI (C82)</h3>
+        ${renderAdminTopicsChart(ADMIN_MOCK_DATA.topAiTopics)}
+      </div>
     </div>
 
-    ${sensitivity.length ? `
-      <div class="card" style="padding:14px;">
-        <h3 style="margin-bottom:8px;">Độ nhạy xác suất 2027 theo mức điểm của bạn</h3>
-        <div style="display:grid;grid-template-columns:repeat(${sensitivity.length}, 1fr);gap:6px;">
-          ${sensitivity.map((s) => `
-            <div class="sub-well" style="padding:8px 6px;text-align:center;">
-              <div class="metric-sub tabular">${Number(s.delta) >= 0 ? `+${s.delta}` : s.delta}</div>
-              <div style="font-weight:800;font-size:0.88rem;color:var(--color-secondary);" class="tabular">${fmtScore(s.score)}</div>
-              <div class="metric-sub tabular" style="font-weight:700;">${fmtPct(s.probability_pct, 0)}</div>
-            </div>
-          `).join('')}
+    <div class="card">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
+        <div>
+          <h3>Quản lý yêu cầu tư vấn (CRM Leads — C72)</h3>
+          <span class="metric-sub">Tổng <strong>${leads.length}</strong> yêu cầu · Đang hiển thị <strong>${filteredLeads.length}</strong></span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input type="search" id="admin-lead-search" class="input-control" style="width:210px;" placeholder="Tìm tên, SĐT, mã ngành..." value="${escapeHtml(state.adminFilters?.q || '')}" />
+          <select id="admin-lead-status-filter" class="input-control" style="width:auto;">
+            <option value="ALL" ${fStatus === 'ALL' ? 'selected' : ''}>Tất cả trạng thái</option>
+            <option value="Chờ xử lý" ${fStatus === 'Chờ xử lý' ? 'selected' : ''}>Chờ xử lý</option>
+            <option value="Đang liên hệ" ${fStatus === 'Đang liên hệ' ? 'selected' : ''}>Đang liên hệ</option>
+            <option value="Đã tư vấn xong" ${fStatus === 'Đã tư vấn xong' ? 'selected' : ''}>Đã tư vấn xong</option>
+          </select>
         </div>
       </div>
-    ` : ''}
 
-    <div class="card" style="padding:14px;">
-      <h3 style="margin-bottom:8px;">Thông tin tuyển sinh &amp; Nguồn dữ liệu 2026</h3>
-      <div class="formula-steps" style="margin-top:0;">
-        <div class="formula-step"><span>Mã ngành</span><strong class="tabular">${escapeHtml(m.major_code)}</strong></div>
-        <div class="formula-step"><span>Tổ hợp xét tuyển</span><strong>${escapeHtml((m.exam_blocks || []).join(', '))}</strong></div>
-        <div class="formula-step"><span>Chỉ tiêu 2027 / Học phí</span><strong class="tabular">${escapeHtml(m.quota_2027)} SV · ${fmtTuition(m.tuition_m)}</strong></div>
-        <div class="formula-step"><span>Ngưỡng tham chiếu ĐGNL / ĐGTD</span><strong class="tabular">HSA ${m.dgnl_hsa_cutoff ?? '—'} · V-ACT ${m.dgnl_vact_cutoff ?? '—'} · TSA ${m.dgtd_tsa_cutoff ?? '—'}</strong></div>
-        <div class="formula-step"><span>Thu nhập khởi điểm &amp; Nhu cầu</span><strong>${escapeHtml(m.avg_starting_salary_m || '—')} (${escapeHtml(m.demand_trend || '')})</strong></div>
-        <div class="formula-step"><span>Mã Holland phù hợp</span><strong>${escapeHtml((m.holland_codes || []).join(' - '))}</strong></div>
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Họ tên</th>
+              <th>SĐT</th>
+              <th>Ngành quan tâm</th>
+              <th>Câu hỏi / Ngữ cảnh</th>
+              <th>Thời gian</th>
+              <th>Trạng thái</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filteredLeads.length === 0 ? `
+              <tr><td colspan="6" style="text-align:center;color:var(--color-text-muted);padding:20px;">Không có yêu cầu nào khớp bộ lọc.</td></tr>
+            ` : filteredLeads.map((l) => `
+              <tr>
+                <td><strong>${escapeHtml(l.fullName)}</strong><div class="metric-sub">${escapeHtml(l.id)}</div></td>
+                <td class="tabular">${escapeHtml(l.phone)}</td>
+                <td><span class="major-short-pill">${escapeHtml(l.majorCode)}</span></td>
+                <td style="max-width:340px;">
+                  <div>${escapeHtml(l.question)}</div>
+                  ${l.context ? `<div class="metric-sub" style="margin-top:3px;">${escapeHtml(l.context)}</div>` : ''}
+                </td>
+                <td class="tabular" style="white-space:nowrap;">${escapeHtml(l.createdAt)}</td>
+                <td>
+                  <select class="status-select ${statusCls(l.status)}" data-lead-status="${escapeHtml(l.id)}" aria-label="Cập nhật trạng thái ${escapeHtml(l.fullName)}">
+                    <option value="Chờ xử lý" ${l.status === 'Chờ xử lý' ? 'selected' : ''}>Chờ xử lý</option>
+                    <option value="Đang liên hệ" ${l.status === 'Đang liên hệ' ? 'selected' : ''}>Đang liên hệ</option>
+                    <option value="Đã tư vấn xong" ${l.status === 'Đã tư vấn xong' ? 'selected' : ''}>Đã tư vấn xong</option>
+                  </select>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
       </div>
-      ${source2026 ? `
-        <div class="sub-well" style="margin-top:10px;font-size:0.8rem;">
-          <strong style="color:var(--color-secondary);">Nguồn công bố điểm chuẩn 2026:</strong> ${escapeHtml(source2026)}
-        </div>
-      ` : ''}
-      ${(m.career_paths || []).length ? `
-        <div style="margin-top:10px;">
-          <div class="metric-label" style="margin-bottom:5px;">Cơ hội nghề nghiệp:</div>
-          <div class="meta-tags">${m.career_paths.map((cp) => `<span class="badge badge-neutral">${escapeHtml(cp)}</span>`).join('')}</div>
-        </div>
-      ` : ''}
-      ${u.website ? `<div style="margin-top:10px;font-size:0.84rem;">Website trường: <a href="${escapeHtml(u.website)}" target="_blank" rel="noopener noreferrer">${escapeHtml(u.website)} ↗</a></div>` : ''}
     </div>
+  `;
+}
 
-    ${alternatives.length ? `
-      <div class="card" style="padding:14px;">
-        <h3 style="margin-bottom:8px;">Ngành tương tự / phương án dự phòng</h3>
-        <div style="display:flex;flex-direction:column;gap:8px;">
-          ${alternatives.map((a) => `
-            <div class="sub-well" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-              <div>
-                <div style="font-size:0.75rem;font-weight:700;color:var(--color-primary);">${escapeHtml(a.university_code)} · ${escapeHtml(a.university_name)}</div>
-                <div style="font-weight:700;font-size:0.86rem;color:var(--color-secondary);">${escapeHtml(a.major_name || a.name)}</div>
-                <div class="metric-sub tabular">Dự đoán 2027: ${fmtScore(a.predicted_2027)} · ${fmtPct(a.probability_pct)}</div>
-              </div>
-              <button type="button" class="btn btn-outline btn-xs" data-action="open-major" data-major-id="${escapeHtml(a.major_id)}">Xem</button>
-            </div>
-          `).join('')}
-        </div>
+export function renderAdminImportModalBody(importFileName = '') {
+  return `
+    <label class="dropzone-mock" for="admin-import-file">
+      <div style="font-weight:700;color:var(--color-secondary);margin-bottom:4px;">Kéo thả hoặc chọn file (.csv, .xlsx, .pdf)</div>
+      <div class="metric-sub">Chế độ mô phỏng Prototype v1 — không gửi dữ liệu lên máy chủ</div>
+      <input type="file" id="admin-import-file" accept=".csv,.xlsx,.pdf" hidden />
+    </label>
+    <div style="display:flex;justify-content:center;">
+      <button type="button" class="btn btn-soft btn-sm" id="admin-use-sample-file">Dùng file mẫu Demo (diem_chuan_hust_2026.csv)</button>
+    </div>
+    ${importFileName ? `
+      <div class="c52-block">
+        <div class="c52-label">Xem trước dữ liệu (${escapeHtml(importFileName)})</div>
+        <table class="admin-table" style="min-width:0;margin-top:6px;">
+          <thead><tr><th>Mã</th><th>Tên ngành</th><th>Chuẩn 2026</th></tr></thead>
+          <tbody>
+            <tr><td><strong>IT1</strong></td><td>Khoa học Máy tính</td><td class="tabular">29.27</td></tr>
+            <tr><td><strong>IT2</strong></td><td>Kỹ thuật Máy tính</td><td class="tabular">28.72</td></tr>
+            <tr><td><strong>ET1</strong></td><td>Kỹ thuật Điện tử - Viễn thông</td><td class="tabular">28.57</td></tr>
+          </tbody>
+        </table>
+        <div class="metric-sub" style="margin-top:8px;">Sẵn sàng cập nhật điểm chuẩn &amp; tri thức HUST (chức năng mock — sẽ nối API Back-end ở bản hoàn thiện).</div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button type="button" class="btn btn-primary btn-sm" id="admin-confirm-import-btn">Xác nhận mô phỏng</button>
       </div>
     ` : ''}
   `;
 }
-
-export { renderAdvisorChatMessages };

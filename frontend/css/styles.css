@@ -1879,3 +1879,990 @@ textarea {
     break-inside: avoid;
   }
 }
+
+
+/* ==========================================================================
+   HUST Pathfinder — Prototype v1 Additions & Known Issues Fixes
+   ========================================================================== */
+
+:root,
+[data-theme="light"] {
+  --header-height: 67px;
+  --chart-student: #d97706;
+  --chart-series-3: #0284c7;
+  --highlight-diff-bg: #fffbeb;
+  --highlight-diff-border: #f59e0b;
+  --diff-badge-text: #92400e;
+  --diff-badge-bg: #fef3c7;
+}
+
+[data-theme="dark"] {
+  --header-height: 67px;
+  --chart-student: #f59e0b;
+  --chart-series-3: #22d3ee;
+  --highlight-diff-bg: rgba(245, 158, 11, 0.14);
+  --highlight-diff-border: #f59e0b;
+  --diff-badge-text: #fde68a;
+  --diff-badge-bg: rgba(245, 158, 11, 0.24);
+}
+
+/* Issue #2: scroll margin for sticky header */
+.tab-panel,
+.tab-panel h1,
+.hero-banner {
+  scroll-margin-top: calc(var(--header-height) + 16px);
+}
+
+.app-main {
+  padding-bottom: 96px;
+}
+
+/* Issue #1: Compact header so 5 tabs never overflow at desktop 1265px */
+.header-inner {
+  max-width: 1340px;
+  padding: 0 16px;
+  gap: 10px;
+}
+
+.brand-year {
+  font-size: 0.68rem;
+  white-space: nowrap;
+}
+
+.primary-nav {
+  gap: 2px;
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+.nav-tab {
+  padding: 7px 10px;
+  font-size: 0.84rem;
+  gap: 5px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+@media (max-width: 1320px) {
+  .nav-tab {
+    padding: 6px 8px;
+    font-size: 0.8125rem;
+    gap: 4px;
+  }
+  .header-inner {
+    padding: 0 12px;
+    gap: 8px;
+  }
+}
+
+/* Admin Pill button (replaces Wishlist NV pill) */
+.admin-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 9999px;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-bg-surface);
+  color: var(--color-secondary);
+  font-size: 0.79rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 0.16s ease;
+}
+
+.admin-pill:hover,
+.admin-pill.active {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.admin-pill-mobile {
+  display: none;
+}
+
+.admin-pending-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9999px;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* Canonical C12.2 Disclaimer Banner */
+.disclaimer-c12 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  background: var(--color-bg-subtle);
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-primary);
+  color: var(--color-text-body);
+  font-size: 0.84rem;
+  margin-bottom: 16px;
+}
+
+.advisor-disclaimer-strip {
+  padding: 6px 12px;
+  background: var(--color-bg-subtle);
+  border-bottom: 1px solid var(--color-border);
+  font-size: 0.74rem;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+/* Match Tier Badges (Cao hơn chuẩn / Xấp xỉ chuẩn / Dưới chuẩn) */
+.tier-safe {
+  background: var(--safe-surface);
+  color: var(--safe-text);
+  border: 1px solid var(--safe-border);
+}
+
+.tier-fit {
+  background: var(--match-surface);
+  color: var(--match-text);
+  border: 1px solid var(--match-border);
+}
+
+.tier-reach {
+  background: var(--reach-surface);
+  color: var(--reach-text);
+  border: 1px solid var(--reach-border);
+}
+
+.tier-safe-text { color: var(--safe-text); }
+.tier-fit-text { color: var(--match-text); }
+.tier-reach-text { color: var(--reach-text); }
+
+/* Delta Track Midpoint Tick */
+.prob-track-delta {
+  position: relative;
+}
+
+.delta-mid-tick {
+  position: absolute;
+  left: 50%;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  background: var(--color-secondary);
+  opacity: 0.45;
+  transform: translateX(-50%);
+  border-radius: 1px;
+}
+
+/* Quick search bar inside #predict */
+.predict-search-grid {
+  display: grid;
+  grid-template-columns: 1.5fr 0.9fr 0.75fr 1fr 1fr auto;
+  gap: 10px;
+  align-items: end;
+}
+
+@media (max-width: 1120px) {
+  .predict-search-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .predict-search-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.field-error-msg {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #dc2626;
+  margin-top: 4px;
+}
+
+/* Issue #3: Equal-height cards with non-wrapping button row */
+.prediction-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 1080px) {
+  .prediction-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .prediction-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.prediction-card,
+.major-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.card-actions {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  padding-top: 12px;
+}
+
+.card-actions .btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.major-short-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  background: var(--color-bg-subtle);
+  color: var(--color-secondary);
+  border: 1px solid var(--color-border-strong);
+}
+
+/* Issue #6: Floating Compare Bar */
+.floating-compare-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  z-index: 48;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-radius: 9999px;
+  background: var(--color-secondary);
+  color: #ffffff;
+  box-shadow: var(--shadow-lg);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  max-width: calc(100vw - 24px);
+}
+
+[data-theme="dark"] .floating-compare-bar {
+  background: #261a1d;
+  border-color: #c8102e;
+}
+
+.compare-bar-text {
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.compare-bar-clear {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #ffffff;
+  border-radius: 9999px;
+  padding: 4px 10px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.compare-bar-go {
+  background: #dc2626;
+  border: none;
+  color: #ffffff;
+  border-radius: 9999px;
+  padding: 6px 14px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.compare-bar-go:hover {
+  background: #b91c1c;
+}
+
+/* Issue #10: High-contrast Send buttons in both Light & Dark Mode */
+.ai-widget-send-btn,
+[data-theme="dark"] .ai-widget-send-btn,
+.btn-crimson-solid,
+[data-theme="dark"] .btn-crimson-solid {
+  background-color: #dc2626 !important;
+  color: #ffffff !important;
+  border: 1px solid #b91c1c !important;
+  font-weight: 700;
+}
+
+.ai-widget-send-btn:hover,
+[data-theme="dark"] .ai-widget-send-btn:hover,
+.btn-crimson-solid:hover,
+[data-theme="dark"] .btn-crimson-solid:hover {
+  background-color: #b91c1c !important;
+}
+
+/* ==========================================================================
+   Roadmap (#roadmap) — 4 Years × 8 Semesters Timeline
+   ========================================================================== */
+.roadmap-selector {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.roadmap-major-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1.5px solid var(--color-border);
+  background: var(--color-bg-surface);
+  color: var(--color-secondary);
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.16s ease;
+}
+
+.roadmap-major-btn:hover {
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.roadmap-major-btn.active {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+.roadmap-major-code {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--color-primary);
+  letter-spacing: 0.02em;
+}
+
+.roadmap-major-name {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--color-secondary);
+}
+
+.roadmap-major-meta {
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+}
+
+.roadmap-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.legend-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 9999px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-surface);
+  color: var(--color-text-body);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.legend-pill-btn.active {
+  border-color: var(--color-secondary);
+  background: var(--color-bg-subtle);
+  color: var(--color-secondary);
+  box-shadow: var(--shadow-sm);
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.senior-callout {
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--color-primary-soft);
+  border: 1px solid var(--conf-high-border);
+  border-left: 4px solid var(--color-primary);
+  margin-bottom: 20px;
+}
+
+.senior-callout-title {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--color-primary);
+  margin-bottom: 6px;
+}
+
+.senior-callout p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--color-text-body);
+}
+
+.roadmap-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.roadmap-year-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.roadmap-year-header {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--color-secondary);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 0.88rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+[data-theme="dark"] .roadmap-year-header {
+  background: #261a1d;
+  border: 1px solid var(--color-border-strong);
+}
+
+.semester-box {
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.semester-title {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  display: flex;
+  justify-content: space-between;
+}
+
+.course-chip {
+  width: 100%;
+  text-align: left;
+  padding: 9px 10px 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--course-cat-color, var(--color-primary));
+  background: var(--color-bg-canvas);
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.course-chip:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+  border-color: var(--course-cat-color, var(--color-primary));
+}
+
+.course-chip.dimmed {
+  opacity: 0.28;
+}
+
+.course-chip-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.course-code {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--course-cat-color, var(--color-primary));
+}
+
+.course-tc {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+
+.course-name {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--color-secondary);
+  line-height: 1.3;
+}
+
+/* ==========================================================================
+   Compare (#compare) — 7 Criteria Table (C32–C33) & Diff Highlights
+   ========================================================================== */
+.compare-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.compare-slots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.compare-selected-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 9999px;
+  background: var(--color-primary-soft);
+  border: 1px solid var(--conf-high-border);
+  color: var(--color-primary);
+  font-weight: 700;
+  font-size: 0.84rem;
+}
+
+.compare-chip-remove {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+.compare-table-wrap {
+  overflow-x: auto;
+  border-radius: 14px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-surface);
+}
+
+.compare-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 640px;
+}
+
+.compare-table th,
+.compare-table td {
+  padding: 13px 14px;
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: top;
+  font-size: 0.87rem;
+  text-align: left;
+}
+
+.compare-table thead th {
+  background: var(--color-bg-subtle);
+  color: var(--color-secondary);
+  font-weight: 700;
+}
+
+.compare-sticky-col {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--color-bg-surface);
+  min-width: 185px;
+  max-width: 220px;
+  border-right: 1px solid var(--color-border);
+}
+
+.compare-table thead .compare-sticky-col {
+  background: var(--color-bg-subtle);
+}
+
+.diff-highlight td {
+  background: var(--highlight-diff-bg);
+}
+
+.diff-highlight .compare-sticky-col {
+  background: var(--highlight-diff-bg);
+  border-left: 3px solid var(--highlight-diff-border);
+}
+
+.diff-badge {
+  display: inline-block;
+  margin-top: 5px;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  background: var(--diff-badge-bg);
+  color: var(--diff-badge-text);
+}
+
+/* ==========================================================================
+   Career & Mentors (#career — C44 Lead Form & C62 Mentors)
+   ========================================================================== */
+.lead-form-card {
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  border-top: 3px solid #dc2626;
+  border-radius: 14px;
+  padding: 16px;
+  margin-top: 14px;
+}
+
+.lead-consent-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: var(--color-text-body);
+  cursor: pointer;
+}
+
+.lead-consent-row input {
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+
+.mentor-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.mentor-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-surface);
+}
+
+.mentor-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mentor-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 0.92rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   Admin Dashboard (#admin — UR9/UR10, C71–C72, C81–C82)
+   ========================================================================== */
+.admin-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: var(--hero-gradient);
+  border: 1px solid var(--conf-high-border);
+  margin-bottom: 18px;
+}
+
+.admin-charts-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.admin-table-wrap {
+  overflow-x: auto;
+  border-radius: 14px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-surface);
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 760px;
+}
+
+.admin-table th,
+.admin-table td {
+  padding: 12px 13px;
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  font-size: 0.85rem;
+  vertical-align: top;
+}
+
+.admin-table th {
+  background: var(--color-bg-subtle);
+  color: var(--color-secondary);
+  font-weight: 700;
+}
+
+.status-select {
+  padding: 5px 8px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  border: 1px solid var(--color-border-strong);
+  cursor: pointer;
+}
+
+.status-pending {
+  background: #fffbeb;
+  color: #b45309;
+  border-color: #fde68a;
+}
+
+.status-contacting {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-color: #bfdbfe;
+}
+
+.status-done {
+  background: #ecfdf5;
+  color: #047857;
+  border-color: #a7f3d0;
+}
+
+[data-theme="dark"] .status-pending {
+  background: rgba(245, 158, 11, 0.18);
+  color: #fbbf24;
+  border-color: rgba(251, 191, 36, 0.35);
+}
+
+[data-theme="dark"] .status-contacting {
+  background: rgba(59, 130, 246, 0.18);
+  color: #93c5fd;
+  border-color: rgba(147, 197, 253, 0.35);
+}
+
+[data-theme="dark"] .status-done {
+  background: rgba(16, 185, 129, 0.18);
+  color: #34d399;
+  border-color: rgba(52, 211, 153, 0.35);
+}
+
+/* Topic horizontal bars for Admin Chart */
+.topic-list {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.topic-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.topic-row-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.83rem;
+  gap: 8px;
+}
+
+.topic-bar-track {
+  height: 10px;
+  border-radius: 9999px;
+  background: var(--color-bg-subtle);
+  overflow: hidden;
+}
+
+.topic-bar-fill {
+  height: 100%;
+  border-radius: 9999px;
+}
+
+/* Shared Modals (Course Detail C52 + Admin CSV/PDF Import C71) */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.54);
+  backdrop-filter: blur(2px);
+  z-index: 90;
+}
+
+.app-modal {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(580px, calc(100vw - 24px));
+  max-height: calc(100vh - 48px);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-lg);
+  z-index: 95;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.modal-title {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--color-secondary);
+}
+
+.modal-body {
+  padding: 18px 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.dropzone-mock {
+  border: 2px dashed var(--color-border-strong);
+  border-radius: 12px;
+  padding: 20px;
+  text-align: center;
+  background: var(--color-bg-canvas);
+  cursor: pointer;
+}
+
+.dropzone-mock:hover {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+.c52-block {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--color-bg-canvas);
+  border: 1px solid var(--color-border);
+}
+
+.c52-label {
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--color-primary);
+  letter-spacing: 0.03em;
+  margin-bottom: 4px;
+}
+
+/* Responsive adjustments for Prototype v1 */
+@media (max-width: 1040px) {
+  .roadmap-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .admin-charts-grid,
+  .mentor-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 860px) {
+  .admin-pill-desktop {
+    display: none;
+  }
+  .admin-pill-mobile {
+    display: inline;
+  }
+  .floating-compare-bar {
+    bottom: 72px;
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  .roadmap-selector {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .roadmap-grid {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    gap: 12px;
+    padding-bottom: 8px;
+  }
+  .roadmap-year-col {
+    flex: 0 0 84vw;
+    scroll-snap-align: start;
+  }
+}
+
+/* Markdown helpers */
+.inline-code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  font-size: 0.84em;
+}
+.md-h3 {
+  font-weight: 700;
+  color: var(--color-secondary);
+  margin: 8px 0 4px;
+}
+.md-h2 {
+  font-weight: 800;
+  color: var(--color-secondary);
+  margin: 8px 0 4px;
+  font-size: 0.96rem;
+}

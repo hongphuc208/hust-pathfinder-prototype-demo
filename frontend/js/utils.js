@@ -1,42 +1,30 @@
 /**
- * HUST Pathfinder 2027 — Formatting, Escaping & Semantic Badge Utilities
+ * HUST Pathfinder — Formatting, Escaping & Canonical HUST Match Badge Utilities (Prototype v1)
  */
 
-export const EXAM_BLOCKS = [
+import { computeMatchDelta, getMatchTier } from './config.js';
+import { HUST_STARTER_PROMPTS } from './hust_proto_data.js';
+
+export const HUST_EXAM_BLOCKS = [
   { code: 'A00', label: 'A00 — Toán, Vật lý, Hóa học', subjects: ['Toán', 'Vật lý', 'Hóa học'], hasEnglish: false },
   { code: 'A01', label: 'A01 — Toán, Vật lý, Tiếng Anh', subjects: ['Toán', 'Vật lý', 'Tiếng Anh'], hasEnglish: true },
-  { code: 'B00', label: 'B00 — Toán, Hóa học, Sinh học', subjects: ['Toán', 'Hóa học', 'Sinh học'], hasEnglish: false },
-  { code: 'C00', label: 'C00 — Ngữ văn, Lịch sử, Địa lý', subjects: ['Ngữ văn', 'Lịch sử', 'Địa lý'], hasEnglish: false },
   { code: 'D01', label: 'D01 — Toán, Ngữ văn, Tiếng Anh', subjects: ['Toán', 'Ngữ văn', 'Tiếng Anh'], hasEnglish: true },
   { code: 'D07', label: 'D07 — Toán, Hóa học, Tiếng Anh', subjects: ['Toán', 'Hóa học', 'Tiếng Anh'], hasEnglish: true },
-  { code: 'A02', label: 'A02 — Toán, Vật lý, Sinh học', subjects: ['Toán', 'Vật lý', 'Sinh học'], hasEnglish: false },
-  { code: 'D14', label: 'D14 — Ngữ văn, Lịch sử, Tiếng Anh', subjects: ['Ngữ văn', 'Lịch sử', 'Tiếng Anh'], hasEnglish: true },
 ];
 
-export const STANDARD_CATEGORIES = [
-  'CNTT & AI',
-  'Kỹ thuật & Bán dẫn',
-  'Kinh tế & Quản trị',
-  'Tài chính - Ngân hàng',
-  'Y - Dược',
-  'Ngôn ngữ & Truyền thông',
-  'Sư phạm & Xã hội',
-  'Luật & Hành chính',
-  'Logistics & Chuỗi cung ứng',
-];
+// Keep alias for any shared references
+export const EXAM_BLOCKS = HUST_EXAM_BLOCKS;
 
-export const REGIONS = [
-  { value: '', label: 'Toàn quốc' },
-  { value: 'Bắc', label: 'Miền Bắc' },
-  { value: 'Trung', label: 'Miền Trung' },
-  { value: 'Nam', label: 'Miền Nam' },
-];
+export const STARTER_PROMPTS = HUST_STARTER_PROMPTS;
 
-export const STARTER_PROMPTS = [
-  '26.5 điểm A00 năm 2027 nên chọn ngành CNTT trường nào?',
-  'Quy chế mới Thông tư 06/2026 xét Học bạ và IELTS có gì mới?',
-  'Chiến lược xếp tối đa 15 nguyện vọng chống trượt 2027',
-  'So sánh điểm chuẩn 2026 và học phí HUST vs UET',
+export const IELTS_OPTIONS_HUST = [
+  { value: '', label: 'Không sử dụng' },
+  { value: '5.5', label: 'IELTS 5.5' },
+  { value: '6.0', label: 'IELTS 6.0' },
+  { value: '6.5', label: 'IELTS 6.5' },
+  { value: '7.0', label: 'IELTS 7.0' },
+  { value: '7.5', label: 'IELTS 7.5' },
+  { value: '8.0', label: 'IELTS 8.0+' },
 ];
 
 export function escapeHtml(str) {
@@ -54,11 +42,6 @@ export function fmtScore(num, digits = 2) {
   return Number(num).toFixed(digits);
 }
 
-export function fmtPct(num, digits = 1) {
-  if (num === null || num === undefined || Number.isNaN(Number(num))) return '—';
-  return `${Number(num).toFixed(digits)}%`;
-}
-
 export function fmtTuition(num) {
   if (num === null || num === undefined || Number.isNaN(Number(num))) return '—';
   const v = Number(num);
@@ -73,76 +56,69 @@ export function fmtInt(num) {
 export function provenanceBadgeHtml(provenance) {
   if (!provenance) return '';
   if (provenance === 'official_2026') {
-    return '<span class="badge badge-official" title="Điểm chuẩn 2026 công bố chính thức bởi nhà trường / báo chí">Công bố 2026</span>';
+    return '<span class="badge badge-official" title="Điểm chuẩn 2026 công bố theo Đề án tuyển sinh HUST">Công bố 2026</span>';
   }
-  return '<span class="badge badge-calibrated" title="Điểm chuẩn 2026 quy đổi/hiệu chỉnh về thang 30 THPT">Hiệu chỉnh 2026</span>';
+  return '<span class="badge badge-calibrated" title="Số liệu tham chiếu hiệu chỉnh cho Prototype v1">Tham chiếu 2026</span>';
 }
 
-export function getTierCode(item) {
-  if (item?.tier_code) return item.tier_code;
-  const p = Number(item?.probability_pct ?? -1);
-  if (p >= 70) return 'HIGH';
-  if (p >= 40) return 'MID';
-  if (p >= 0) return 'LOW';
-  return 'NONE';
+export function matchTierBadgeHtml(deltaOrItem) {
+  let delta = deltaOrItem;
+  if (deltaOrItem && typeof deltaOrItem === 'object') {
+    delta = deltaOrItem.delta_2026 ?? computeMatchDelta(deltaOrItem.student_score, deltaOrItem.cutoff_2026).deltaNum;
+  }
+  const tier = getMatchTier(delta);
+  return `<span class="badge ${tier.badgeClass}">${escapeHtml(tier.label)}</span>`;
 }
 
-export function getTierLabel(item) {
-  if (item?.tier) return item.tier;
-  const code = getTierCode(item);
-  if (code === 'HIGH') return 'An toàn';
-  if (code === 'MID') return 'Vừa sức';
-  if (code === 'LOW') return 'Thử thách';
-  return 'Chưa tính';
-}
+/**
+ * Horizontal visual diff bar (NO probability %) centered around 2026 cutoff.
+ */
+export function deltaBarHtml(userScore, cutoff2026) {
+  const { deltaNum, deltaLabel } = computeMatchDelta(userScore, cutoff2026);
+  const tier = getMatchTier(deltaNum);
+  // Map [-4.0 .. +4.0] -> [4% .. 96%]
+  const fillPct = Math.max(4, Math.min(96, ((deltaNum + 4.0) / 8.0) * 100));
+  const fillCls = tier.key === 'above' ? 'prob-fill-high' : tier.key === 'near' ? 'prob-fill-mid' : 'prob-fill-low';
 
-export function tierBadgeHtml(item) {
-  const code = getTierCode(item);
-  const label = getTierLabel(item);
-  const cls = code === 'HIGH' ? 'badge-high' : code === 'MID' ? 'badge-mid' : code === 'LOW' ? 'badge-low' : 'badge-neutral';
-  return `<span class="badge ${cls}">${escapeHtml(label)}</span>`;
-}
-
-export function confidenceBadgeHtml(level) {
-  if (!level) return '';
-  let cls = 'badge-conf-mid';
-  if (level === 'Rất cao') cls = 'badge-conf-high';
-  else if (level === 'Thận trọng') cls = 'badge-conf-caution';
-  return `<span class="badge ${cls}" title="Độ tin cậy dựa trên sai số lịch sử 2022–2026">Tin cậy: ${escapeHtml(level)}</span>`;
-}
-
-export function trendDeltaHtml(delta) {
-  if (delta === null || delta === undefined || Number.isNaN(Number(delta))) return '';
-  const d = Number(delta);
-  if (d > 0.01) return `<span class="trend-up tabular" title="Dự kiến tăng so với điểm chuẩn 2026">↑ +${d.toFixed(2)}</span>`;
-  if (d < -0.01) return `<span class="trend-down tabular" title="Dự kiến giảm so với điểm chuẩn 2026">↓ ${d.toFixed(2)}</span>`;
-  return `<span class="trend-flat tabular">→ 0.00</span>`;
-}
-
-export function probabilityBarHtml(item) {
-  const p = Math.max(0, Math.min(100, Number(item?.probability_pct ?? 0)));
-  const code = getTierCode(item);
-  const fillCls = code === 'HIGH' ? 'prob-fill-high' : code === 'MID' ? 'prob-fill-mid' : 'prob-fill-low';
-  const margin = item?.margin;
-  const marginText = margin !== null && margin !== undefined
-    ? `Chênh lệch: ${Number(margin) >= 0 ? '+' : ''}${Number(margin).toFixed(2)} đ`
-    : '';
   return `
     <div class="prob-bar-wrap">
       <div class="prob-bar-head">
-        <span>Xác suất đỗ 2027: <strong class="tabular">${fmtPct(p)}</strong></span>
-        <span class="metric-sub tabular">${escapeHtml(marginText)}</span>
+        <span>So với chuẩn 2026: <strong class="tabular ${tier.badgeClass}-text">${escapeHtml(deltaLabel)}</strong></span>
+        <span class="metric-sub tabular">Chuẩn: ${fmtScore(cutoff2026)}</span>
       </div>
-      <div class="prob-track" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100">
-        <div class="prob-fill ${fillCls}" style="width: ${p}%"></div>
+      <div class="prob-track prob-track-delta" role="meter" aria-valuenow="${deltaNum}" aria-valuemin="-4" aria-valuemax="4" title="Mốc giữa là bằng điểm chuẩn 2026">
+        <div class="prob-fill ${fillCls}" style="width: ${fillPct.toFixed(1)}%"></div>
+        <span class="delta-mid-tick" aria-hidden="true"></span>
       </div>
     </div>
   `;
 }
 
+export function normalizeTextVi(text) {
+  if (!text) return '';
+  return String(text)
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+export function getNowTimestampVi() {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+export function renderStars(difficulty = 3) {
+  const val = Math.max(1, Math.min(5, Math.round(Number(difficulty) || 3)));
+  return '★'.repeat(val) + '☆'.repeat(5 - val);
+}
+
 /**
  * XSS-safe lightweight markdown renderer for HUST Pathfinder AI Advisor replies.
- * Escapes all HTML first, then converts safe markdown constructs (**bold**, `code`, bullet lists, line breaks).
  */
 export function renderSafeMarkdown(text) {
   if (!text) return '';
@@ -154,7 +130,7 @@ export function renderSafeMarkdown(text) {
   const formatInline = (line) => line
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/(^|[^*])\*([^*]+?)\*(?!\*)/g, '$1<em>$2</em>')
-    .replace(/`([^`]+)`/g, '<code style="padding:1px 5px;border-radius:5px;background:var(--color-bg-surface);border:1px solid var(--color-border);font-size:0.84em;">$1</code>');
+    .replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>');
 
   for (const rawLine of lines) {
     const trimmed = rawLine.trim();
@@ -169,13 +145,13 @@ export function renderSafeMarkdown(text) {
         html += '</ul>';
         inList = false;
       }
-      html += `<div style="font-weight:700;color:var(--color-secondary);margin:8px 0 4px;">${formatInline(trimmed.replace(/^###\s+/, ''))}</div>`;
+      html += `<div class="md-h3">${formatInline(trimmed.replace(/^###\s+/, ''))}</div>`;
     } else if (/^##\s+/.test(trimmed)) {
       if (inList) {
         html += '</ul>';
         inList = false;
       }
-      html += `<div style="font-weight:800;color:var(--color-secondary);margin:8px 0 4px;font-size:0.96rem;">${formatInline(trimmed.replace(/^##\s+/, ''))}</div>`;
+      html += `<div class="md-h2">${formatInline(trimmed.replace(/^##\s+/, ''))}</div>`;
     } else if (trimmed === '') {
       if (inList) {
         html += '</ul>';
